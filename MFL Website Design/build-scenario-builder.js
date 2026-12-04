@@ -19,6 +19,7 @@ const path = require('path');
 const DIR      = __dirname;
 const SRC_HTML = path.join(DIR, 'Projections', 'Scenario Builder MFL Message.html');
 const DATA_JS  = path.join(DIR, 'Projections', 'sb-data-live.js');
+const LIVE_JS  = path.join(DIR, 'Projections', 'sb-live.js');
 const OUT_PATH = path.join(DIR, 'home-message-scenario-builder.html');
 
 // Live Apps Script Web App /exec URL — the SAME deployment that powers Standings
@@ -29,6 +30,7 @@ const WEBAPP_URL = process.env.SB_WEBAPP_URL
 
 const html = fs.readFileSync(SRC_HTML, 'utf-8');
 const dataJs = fs.readFileSync(DATA_JS, 'utf-8').replace(/__WEBAPP_URL__/g, WEBAPP_URL);
+const liveJs = fs.readFileSync(LIVE_JS, 'utf-8');   // same-origin MFL live scoring; no URL to substitute
 
 // ---------------------------------------------------------------------------
 // Extract the paste block between the MFL markers (drops the standalone
@@ -50,7 +52,7 @@ if (fragment.indexOf('<script>') === -1) {
   console.error('ERROR: engine <script> not found in the Scenario Builder fragment.');
   process.exit(1);
 }
-const dataBlock = '<script>\n' + dataJs + '\n</script>\n';
+const dataBlock = '<script>\n' + dataJs + '\n</script>\n<script>\n' + liveJs + '\n</script>\n';
 fragment = fragment.replace('<script>', dataBlock + '<script>');
 
 // ---------------------------------------------------------------------------

@@ -99,6 +99,7 @@
     var byKey = {};
     var games = [];
     var ccgResults = confs.map(function () { return null; });
+    var hadPostGame = false;   // any FINAL game past championship week → postseason underway
 
     function addPlayed(teamId, g) {
       var oppId = g.opp != null ? String(g.opp) : '';
@@ -113,6 +114,7 @@
         if (ccgResults[c] == null) ccgResults[c] = win ? ai : bi;
         return;
       }
+      if (wk > ccgWeek) hadPostGame = true;   // a played playoff/bowl game
       if (wk > regWeeks) return;
       var lo = ai < bi ? ai : bi, hi = ai < bi ? bi : ai;
       var key = wk + ':' + lo + ':' + hi;
@@ -141,9 +143,16 @@
 
     games.sort(function (g, h) { return g.week - h.week; });
 
+    var rawWeeksPlayed = num(d.weeksPlayed);
     // weeksPlayed = last FINAL week, clamped into the regular season so the
     // "as-of" week drives open-game detection (0 open games = championship week).
-    var weeksPlayed = Math.min(num(d.weeksPlayed), regWeeks);
+    var weeksPlayed = Math.min(rawWeeksPlayed, regWeeks);
+
+    // Phase: 'post' once the championships are over (playoff/bowl games underway,
+    // or we're past CCG week, or every power-conf title is decided) — the engine
+    // then collapses to a short "complete" notice instead of a stale projection.
+    var powerDecided = confs.every(function (cf, i) { return !cf.autoBid || ccgResults[i] != null; });
+    var phase = (hadPostGame || rawWeeksPlayed > ccgWeek || (rawWeeksPlayed >= ccgWeek && powerDecided)) ? 'post' : 'regular';
 
     return {
       confs: confs,
@@ -153,7 +162,8 @@
       regWeeks: regWeeks,
       season: season,
       updatedAt: d.updatedAt || null,
-      ccgResults: ccgResults
+      ccgResults: ccgResults,
+      phase: phase
     };
   }
 

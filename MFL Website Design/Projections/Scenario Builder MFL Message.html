@@ -166,6 +166,10 @@
 #cffb-sb .sb-pa__n{font-size:11px;color:var(--fg3);line-height:1.4}
 #cffb-sb .sb-pa__tag{font:700 9px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:4px 6px;border-radius:2px;background:var(--s2);color:var(--fg2)}
 #cffb-sb .sb-pa__tag.x{background:var(--gold);color:#0A0A0A}
+#cffb-sb .sb-pa__tag.tb{background:#4A3A12;color:var(--gold-l);border:1px solid var(--gold-d)}
+#cffb-sb .sb-pa__tw{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:6px;padding:7px 9px;border-radius:4px;background:#241C0A;border:1px solid var(--gold-d);font-size:11px;line-height:1.4;color:var(--fg2)}
+#cffb-sb .sb-pa__tw b{color:var(--fg)}
+#cffb-sb .sb-pa__twk{font:800 9px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-l)}
 #cffb-sb .sb-or2{font:700 9px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);flex:none}
 #cffb-sb .sb-sc__c>i{font-size:9px;letter-spacing:.1em;text-transform:uppercase}
 #cffb-sb .sb-sc .sb-btn{flex:none;margin-left:auto}
@@ -196,6 +200,49 @@
 #cffb-sb .sb-seed__t{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;cursor:pointer;font:600 11px 'Saira Condensed',sans-serif;color:var(--fg3);opacity:.85}
 #cffb-sb .sb-seed__t:hover{opacity:1}
 #cffb-sb .sb-seed__m{font-size:11px;color:var(--fg3)}
+/* title-game impact cards */
+#cffb-sb .sb-tigroup{margin-top:16px;display:grid;gap:10px}
+#cffb-sb .sb-ti{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:10px 12px}
+#cffb-sb .sb-ti__hd{font:700 12px/1 'Saira Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-l);margin-bottom:8px}
+#cffb-sb .sb-ti__b{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:start}
+#cffb-sb .sb-ti__vs{align-self:center;font:800 9px/1 Inter,sans-serif;letter-spacing:.12em;color:var(--fg3)}
+#cffb-sb .sb-ti__side{display:grid;gap:6px;background:var(--s2);border-radius:6px;padding:8px}
+#cffb-sb .sb-ti__win{display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;cursor:pointer}
+#cffb-sb .sb-ti__win small{font:800 8.5px/1 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--fg2)}
+#cffb-sb .sb-ti__row{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:10px;color:var(--fg3)}
+#cffb-sb .sb-ti__row>span:first-child{flex:none;width:52px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-size:8.5px}
+#cffb-sb .sb-ti__row i{color:var(--fg3);font-style:italic}
+#cffb-sb .sb-ti__sw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--bd);font-size:10px;color:var(--fg3)}
+#cffb-sb .sb-ti__sw>span:first-child{text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-size:8.5px}
+#cffb-sb .sb-ti__sg{display:inline-flex;align-items:center;gap:3px}
+#cffb-sb .sb-ti__sg em{font-style:normal;font-weight:700}
+#cffb-sb .sb-ti__sg em.up{color:var(--up)}#cffb-sb .sb-ti__sg em.dn{color:var(--dn)}
+/* fallback notices + early banner */
+#cffb-sb .sb-fb{padding:20px 16px;text-align:center}
+#cffb-sb .sb-fb__t{font:800 20px/1 'Saira Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--gold-l)}
+#cffb-sb .sb-fb__p{max-width:460px;margin:8px auto 0;font-size:12px;line-height:1.5;color:var(--fg2)}
+#cffb-sb .sb-fb__g{display:grid;gap:6px;max-width:420px;margin:14px auto 0}
+#cffb-sb .sb-fb__c{display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap}
+#cffb-sb .sb-fb__c>span:first-child{flex:none;width:72px;text-align:right;font:700 11px/1 'Saira Condensed',sans-serif;text-transform:uppercase;color:var(--fg2)}
+#cffb-sb .sb-banner{margin-bottom:10px;padding:7px 10px;border-radius:4px;background:var(--s2);border:1px solid var(--bd);font-size:11px;color:var(--fg2);text-align:center}
+/* live scoring strip */
+#cffb-sb .sb-live{margin-bottom:12px;border:1px solid var(--bd);border-radius:8px;background:var(--s1);overflow:hidden}
+#cffb-sb .sb-live.off{opacity:.8}
+#cffb-sb .sb-live__h{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--s2);border-bottom:1px solid var(--bd)}
+#cffb-sb .sb-live__k{font:800 10px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--fg2)}
+#cffb-sb .sb-live__k.on{color:#FF5D5D}
+#cffb-sb .sb-live__s{flex:1;font-size:10.5px;color:var(--fg3)}
+#cffb-sb .sb-live__b{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;padding:8px}
+#cffb-sb .sb-lvc{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--s2);border-radius:6px}
+#cffb-sb .sb-lvc__m{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
+#cffb-sb .sb-lvc__m b{font:700 13px/1 'Saira Condensed',sans-serif}
+#cffb-sb .sb-lvc__m em{color:var(--fg3);font-style:normal}
+#cffb-sb .sb-lv{flex:none;font:800 8px/1 Inter,sans-serif;letter-spacing:.08em;padding:3px 4px;border-radius:2px}
+#cffb-sb .sb-lv.lv{background:#FF5D5D;color:#1A0000}
+#cffb-sb .sb-lv.fn{background:var(--bd2);color:var(--fg)}
+#cffb-sb .sb-lv.pre{background:var(--s1);color:var(--fg3);border:1px solid var(--bd)}
+#cffb-sb .sb-lvp{flex:none;font:700 10px/1 'Saira Condensed',sans-serif}
+#cffb-sb .sb-live-pill{display:inline-block;font:800 9px/1 Inter,sans-serif;letter-spacing:.1em;color:#FF5D5D}
 #cffb-sb .sb-path{display:grid;gap:6px}
 #cffb-sb .sb-path__l{display:grid;gap:5px}
 #cffb-sb .sb-cr{display:flex;align-items:center;gap:8px;min-height:22px}
@@ -302,9 +349,13 @@
 /* bowls */
 #cffb-sb .sb-bowls{display:grid;gap:8px}
 #cffb-sb .sb-bw{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:12px;display:grid;gap:8px}
-#cffb-sb .sb-bw__h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-#cffb-sb .sb-bw__n{font:700 17px/1 'Saira Condensed',sans-serif;text-transform:uppercase}
-#cffb-sb .sb-bw__c{font-size:10.5px;color:var(--fg3)}
+#cffb-sb .sb-bw__h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#cffb-sb .sb-bw__n{font:700 17px/1 'Saira Condensed',sans-serif;text-transform:uppercase;flex:1;min-width:0}
+#cffb-sb .sb-bw__c{font-size:10.5px;color:var(--fg3);flex:none}
+#cffb-sb .sb-bw__logo{flex:none;height:22px;width:22px;display:inline-flex;align-items:center;justify-content:center;object-fit:contain}
+#cffb-sb img.sb-bw__logo{width:auto;max-width:40px;border-radius:3px}
+#cffb-sb .sb-bw__logo--tr{color:var(--gold)}
+#cffb-sb .sb-bw__logo--tr svg{width:18px;height:18px}
 #cffb-sb .sb-bw__m{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
 #cffb-sb .sb-bw__t{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 #cffb-sb .sb-bw__t:last-child{align-items:flex-end}
@@ -543,6 +594,7 @@ let SB_NT = 0, SB_NC = 0, SB_MEM = [], SB_ALL = [];
 let SB_WEEKS = 12, SB_ACTUAL_PLAYED = 0, SB_WEEKS_OPEN = [];
 let SB_CONF_AUTO = [];        // per conf index: true = power conf (auto-bid champion)
 let SB_CCG_RESULTS = [];      // per conf index: locked CCG winner (team idx) once played, else null
+let SB_PHASE = 'regular';     // 'regular' | 'post' (championships complete → fallback notice)
 const SB_CCG_WEEK = 13, SB_CONF_START = 4;
 const SB_CAP_BITS = 20, SB_CAP = 1 << SB_CAP_BITS;
 const SB_FIELD = 16, SB_MIN_WINS = 6, SB_SD = 16;
@@ -561,21 +613,39 @@ function sbApplyData(data) {
   SB_WEEKS_OPEN = []; for (let w = SB_ACTUAL_PLAYED + 1; w <= SB_WEEKS; w++) SB_WEEKS_OPEN.push(w);
   SB_GAMES = data.games;
   SB_CCG_RESULTS = (data.ccgResults && data.ccgResults.length === SB_NC) ? data.ccgResults : SB_CONFS.map(() => null);
+  SB_PHASE = data.phase || 'regular';
 }
 const SB_TB = { rec: 'Conf record', h2h: 'Head-to-head', ap: 'All-play %', pts: 'Total points', nat: 'National rank' };
 const SB_TB_SHORT = { rec: 'Rec', h2h: 'H2H', ap: 'AP%', pts: 'PF', nat: 'Rank' };
+// Bowl games, in pick-order priority (Pick 1 first). { name, logo } — logo is an
+// image URL (e.g. imgur) or null for the trophy fallback. There is no fixed number of
+// bowls: the engine seats every 6+ win non-playoff team, so if more bowls are needed
+// than are listed here, bowlMeta() auto-extends with generic "Bowl N" entries.
+// EDIT THIS LIST to the league's real bowl names + logo URLs.
 const SB_BOWLS = [
-  { name: 'Lone Star Classic' },
-  { name: 'Lakeshore Bowl' },
-  { name: 'Bayou Bowl' },
-  { name: 'Desert Bowl' },
-  { name: 'Bluegrass Bowl' },
-  { name: 'Evergreen Bowl' },
-  { name: 'Prairie Bowl' },
-  { name: 'Red Rock Bowl' },
-  { name: 'Gulf Coast Bowl' },
-  { name: 'Great Lakes Bowl' },
+  { name: 'Alamo Bowl', logo: 'https://content.sportslogos.net/logos/68/1834/full/alamo_bowl_logo_primary_2023_sportslogosnet-1155.png' },
+  { name: 'Citrus Bowl', logo: 'https://content.sportslogos.net/logos/68/5478/full/citrus_bowl_logo_primary_2023_sportslogosnet-4876.png' },
+  { name: 'ReliaQuest Bowl', logo: 'https://content.sportslogos.net/logos/68/6878/full/reliaquest_bowl_logo_primary_2023_sportslogosnet-9760.png' },
+  { name: 'Holiday Bowl', logo: 'https://content.sportslogos.net/logos/68/1849/full/holiday-bowl-logo-primary-2026-184916192026.png' },
+  { name: 'Texas Bowl', logo: 'https://content.sportslogos.net/logos/68/2361/full/texas_bowl_logo_primary_2024_sportslogosnet-5621.png' },
+  { name: 'Pop-Tarts Bowl', logo: 'https://content.sportslogos.net/logos/68/6876/full/pop-tarts_bowl_logo_primary_20235436.png' },
+  { name: 'Music City Bowl', logo: 'https://content.sportslogos.net/logos/68/1862/full/music-city-bowl-logo-primary-2025-186260052025.png' },
+  { name: 'Gator Bowl', logo: 'https://content.sportslogos.net/logos/68/6826/full/gator_bowl_logo_primary_2020_sportslogosnet-8631.png' },
+  { name: "Duke's Mayo Bowl", logo: 'https://content.sportslogos.net/logos/68/6824/full/dukes_mayo_bowl_logo_primary_2020_sportslogosnet-7172.png' },
+  { name: 'Liberty Bowl', logo: 'https://content.sportslogos.net/logos/68/1856/full/liberty_bowl_logo_primary_20047636.png' },
+  { name: 'Sun Bowl', logo: 'https://content.sportslogos.net/logos/68/1872/full/sun_bowl_logo_primary_2019_sportslogosnet-3130.png' },
+  { name: 'Pinstripe Bowl', logo: 'https://content.sportslogos.net/logos/68/4847/full/pinstripe_bowl_logo_primary_2022_sportslogosnet-8971.png' },
+  { name: 'Las Vegas Bowl', logo: 'https://content.sportslogos.net/logos/68/1855/full/las_vegas_bowl_logo_primary_2021_sportslogosnet-3409.png' },
+  { name: 'Independence Bowl', logo: 'https://content.sportslogos.net/logos/68/1851/full/independence_bowl_logo_primary_2020_sportslogosnet-8849.png' },
+  { name: 'Military Bowl', logo: 'https://content.sportslogos.net/logos/68/4842/full/military_bowl_logo_primary_2024_sportslogosnet-5649.png' },
+  { name: '68 Ventures Bowl', logo: 'https://content.sportslogos.net/logos/68/6877/full/68_ventures_bowl_logo_primary_20236139.png' },
+  { name: 'Birmingham Bowl', logo: 'https://content.sportslogos.net/logos/68/5458/full/birmingham-bowl-logo-primary-2025-545839242025.png' },
+  { name: 'Armed Forces Bowl', logo: 'https://content.sportslogos.net/logos/68/2360/full/armed_forces_bowl_logo_primary_2023_sportslogosnet-8017.png' },
+  { name: 'Hawaii Bowl', logo: 'https://content.sportslogos.net/logos/68/1848/full/hawaii-bowl-logo-primary-2025-184831952025.png' },
+  { name: 'Gasparilla Bowl', logo: 'https://content.sportslogos.net/logos/68/6572/full/gasparilla-bowl-logo-primary-2024-657254842024.png' },
 ];
+// Meta for bowl slot `bi` (0-based), auto-extending past the named list.
+function bowlMeta(bi) { return SB_BOWLS[bi] || { name: 'Bowl ' + (bi + 1), logo: null }; }
 const SB_BRACKET = [
   { id: 'R1', r: 'R1', a: { s: 1 }, b: { s: 16 } }, { id: 'R2', r: 'R1', a: { s: 8 }, b: { s: 9 } },
   { id: 'R3', r: 'R1', a: { s: 5 }, b: { s: 12 } }, { id: 'R4', r: 'R1', a: { s: 4 }, b: { s: 13 } },
@@ -750,9 +820,17 @@ function sbNational(B, W0, L0, champs, losers) {
   const field = [...auto, ...rank.filter((t) => !isAuto[t]).slice(0, SB_FIELD - auto.length)].sort(byRank);
   const used = new Uint8Array(NT); field.forEach((t) => { used[t] = 1; });
   const firstOut = rank.filter((t) => !used[t]).slice(0, 4);
-  const elig = (t) => !used[t] && W[t] >= SB_MIN_WINS;
-  const pool = rank.filter(elig);
-  const bowls = SB_BOWLS.map((bw, bi) => ({ bowl: bw, a: pool[bi * 2] ?? null, b: pool[bi * 2 + 1] ?? null }));
+  // Bowl pool: every non-playoff team with 6+ REGULAR-season wins (W0, before the CCG),
+  // ranked by national ranking. No fixed number of bowls — seat everyone.
+  const pool = rank.filter((t) => !used[t] && W0[t] >= SB_MIN_WINS);
+  // Bylaws odd-count backfill: if an odd number qualify, invite the highest-ranked
+  // non-playoff 5-win team to fill the final seat so no 6-win team is left unpaired.
+  if (pool.length % 2 === 1) {
+    const backfill = rank.find((t) => !used[t] && W0[t] === SB_MIN_WINS - 1 && pool.indexOf(t) < 0);
+    if (backfill !== undefined) pool.push(backfill);
+  }
+  const nBowls = Math.ceil(pool.length / 2);
+  const bowls = Array.from({ length: nBowls }, (_, bi) => ({ bowl: bowlMeta(bi), a: pool[bi * 2] ?? null, b: pool[bi * 2 + 1] ?? null }));
   return { W, L, rank, rankPos, auto, isAuto, field, firstOut, bowls };
 }
 
@@ -789,16 +867,18 @@ function sbTitleWeek(B, W, L, orders, ccgPick) {
   const u = []; games.forEach((g, c) => { if (g.fix == null) u.push(c); });
   const Cn = 1 << u.length, po = new Float64Array(NT), auto = new Float64Array(NT), conf = new Float64Array(NT);
   const seeds = {}, bowls = {}, rankSum = new Float64Array(NT);
+  let maxBowls = 0;   // bowl count varies across outcomes (eligibility shifts); track the max
   for (let mask = 0; mask < Cn; mask++) {
     const champs = games.map((g) => (g.fix != null ? g.fix : g.a));
     u.forEach((c, i) => { if ((mask >> i) & 1) champs[c] = games[c].b; });
     const N = sbNational(B, W, L, champs, champs.map((w, c) => (w === games[c].a ? games[c].b : games[c].a)));
     N.field.forEach((t, i) => { po[t]++; if (N.isAuto[t]) auto[t]++; (seeds[t] = seeds[t] || new Float64Array(SB_FIELD + 1))[i + 1]++; });
     champs.forEach((t) => { conf[t]++; });
-    N.bowls.forEach((b, bi) => { [b.a, b.b].forEach((t, sd) => { if (t != null) (bowls[t] = bowls[t] || new Float64Array(SB_BOWLS.length * 2))[bi * 2 + sd]++; }); });
+    if (N.bowls.length > maxBowls) maxBowls = N.bowls.length;
+    N.bowls.forEach((b, bi) => { [b.a, b.b].forEach((t, sd) => { if (t != null) (bowls[t] = bowls[t] || new Float64Array(NT))[bi * 2 + sd]++; }); });
     for (let t = 0; t < NT; t++) rankSum[t] += N.rankPos[t] + 1;
   }
-  return { C: Cn, po, auto, conf, seeds, bowls, rank: Array.from(rankSum, (v) => v / Cn) };
+  return { C: Cn, po, auto, conf, seeds, bowls, maxBowls, rank: Array.from(rankSum, (v) => v / Cn) };
 }
 function sbPoIf(B, winners, k, w, ccgPick) {
   const wn = winners.slice(); wn[k] = w;
@@ -919,17 +999,62 @@ var KEY = 'cffb-sb-mfl-v4';
 var saved = (function(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
 var nulls = function(){ return SB_CONFS.map(function(){ return null; }); };
 var picks = {}, ccgPick = [], poPicks = {};
-var ui = { tab: 'races', wk: 1, conf: 0, metric: 'ccg', open: {}, sheet: null, pcut: 2, pex: {} };
-var B = null, proj, tw, CNT = [], cntKey = [], poCache = {}, lastPaths = {}, lastTies = [];
+var ui = { tab: 'races', wk: 1, conf: 0, metric: 'ccg', open: {}, sheet: null, pcut: 2, pex: {}, live: true };
+var B = null, proj, tw, CNT = [], cntKey = [], poCache = {}, twIfCache = {}, lastPaths = {}, lastTies = [];
+var liveData = null, liveDisplay = {}, liveLocks = {};   // MFL live-scoring overlay
 var T = [], C = [];   // set by init() once league data is applied
 
 function save(){ try { localStorage.setItem(KEY, JSON.stringify({ picks: picks, ccgPick: ccgPick, poPicks: poPicks })); } catch (e) {} }
-function confKey(c){ return B.open.filter(function(g){ return g.conf && T[g.a].conf === c && picks[g.id] != null; }).map(function(g){ return g.id + ':' + picks[g.id]; }).join(','); }
+function sbPairKey(a, b){ return a < b ? a + '-' + b : b + '-' + a; }
+// Map the current-week MFL live matchups onto the engine's open games.
+function buildLiveOverlay(d){
+  var map = {};
+  if (!d || !d.matchups || !B) return map;
+  var fidIdx = {}; SB_TEAMS.forEach(function(t){ fidIdx[String(Number(t.id))] = t.idx; });   // 4-digit MFL → 3-digit payload
+  var openByPair = {}; B.open.forEach(function(g){ if (g.week === d.week) openByPair[sbPairKey(g.a, g.b)] = g; });
+  d.matchups.forEach(function(mu){
+    var ia = fidIdx[String(Number(mu.fids[0]))], ib = fidIdx[String(Number(mu.fids[1]))];
+    if (ia == null || ib == null) return;
+    var g = openByPair[sbPairKey(ia, ib)]; if (!g) return;
+    var scoreA = g.a === ia ? mu.scores[0] : mu.scores[1];
+    var scoreB = g.a === ia ? mu.scores[1] : mu.scores[0];
+    var margin = scoreA - scoreB, pLive = null, winner = null;
+    if (mu.state === 'FINAL') { winner = margin >= 0 ? g.a : g.b; pLive = winner === g.a ? 1 : 0; }
+    else if (mu.state === 'LIVE') { pLive = sbPhi(margin / (SB_SD * Math.sqrt(Math.max(mu.rem, 0.02)) * Math.SQRT2)); }
+    map[g.id] = { state: mu.state, pLive: pLive, winner: winner, scoreA: scoreA, scoreB: scoreB };
+  });
+  return map;
+}
+// Overlay live leans on g.p and collect final-game locks (only when live mode is on).
+function applyLive(ov){
+  liveLocks = {};
+  B.open.forEach(function(g){
+    if (g.p0 === undefined) g.p0 = g.p;             // remember the season-pace probability
+    var e = ui.live ? ov[g.id] : null;
+    g.p = (e && e.pLive != null) ? e.pLive : g.p0;
+    if (e && e.state === 'FINAL' && e.winner != null) liveLocks[g.id] = e.winner;
+  });
+}
+// Effective picks = live-final locks under the user's manual picks (user wins).
+function effPicks(){ var e = {}, id; for (id in liveLocks) e[id] = liveLocks[id]; for (id in picks) e[id] = picks[id]; return e; }
+function confKey(c, ep){ return B.open.filter(function(g){ return g.conf && T[g.a].conf === c && ep[g.id] != null; }).map(function(g){ return g.id + ':' + ep[g.id]; }).join(','); }
 function recompute(){
-  proj = sbProject(B, picks, ccgPick, poPicks);
+  liveDisplay = liveData ? buildLiveOverlay(liveData) : {};
+  applyLive(liveDisplay);
+  var ep = effPicks();
+  proj = sbProject(B, ep, ccgPick, poPicks);
   tw = sbTitleWeek(B, proj.regW, proj.regL, proj.orders, ccgPick);
-  for (var c = 0; c < SB_NC; c++) { var k = confKey(c); if (cntKey[c] !== k) { CNT[c] = sbCount(B, picks, c); cntKey[c] = k; } }
-  poCache = {};
+  // Counts are equal-weighted over all outcomes (independent of g.p), so they only
+  // re-run when the LOCKED set changes (a user pick or a game going final) — not on
+  // every live lean tick. Keeps the AAC 2^20 count from recomputing every poll.
+  for (var c = 0; c < SB_NC; c++) { var k = confKey(c, ep); if (cntKey[c] !== k) { CNT[c] = sbCount(B, ep, c); cntKey[c] = k; } }
+  poCache = {}; twIfCache = {};
+}
+// Playoff picture conditioned on one CCG result (title-game impact on the Playoff tab).
+function twIf(c, winner){
+  var key = c + ':' + winner;
+  if (!twIfCache[key]) { var cp = ccgPick.slice(); cp[c] = winner; twIfCache[key] = sbTitleWeek(B, proj.regW, proj.regL, proj.orders, cp); }
+  return twIfCache[key];
 }
 function pct(v){ if (v == null) return '\u2014'; if (v <= 0) return '0%'; if (v >= 1) return '100%'; if (v < 0.01) return '<1%'; if (v > 0.99) return '>99%'; return Math.round(v * 100) + '%'; }
 function oc(v){ v = v || 0; return v <= 0 ? 'o-z' : v >= 0.995 ? 'o-lock' : v >= 0.6 ? 'o-hi' : v >= 0.25 ? 'o-mid' : 'o-lo'; }
@@ -945,6 +1070,26 @@ function pk(act, attrs, t, h, picked, isW){ return '<button type="button" class=
 function tm(t, h, cls){ return '<button type="button" class="sb-tm" data-act="team" data-t="' + t + '">' + pill(t, h, cls) + '</button>'; }
 function chips(act, cur, list){ return '<div class="sb-chips">' + list.map(function(x){ return '<button type="button" class="sb-chip' + (cur === x.v ? ' on' : '') + '" data-act="' + act + '" data-v="' + x.v + '">' + (x.img ? '<img src="' + x.img + '" alt="">' : '') + x.l + (x.n != null ? '<small>' + x.n + '</small>' : '') + '</button>'; }).join('') + '</div>'; }
 function confChips(nf){ return chips('conf', ui.conf, C.map(function(c, i){ return { v: i, l: c.name, img: c.logo, n: nf ? nf(i) : null }; })); }
+
+/* ---- live scoring strip ---- */
+function liveStripView(){
+  var ids = Object.keys(liveDisplay); if (!ids.length) return '';
+  var rows = ids.map(function(id){ return { g: B.open[B.kOf[id]], e: liveDisplay[id] }; }).filter(function(x){ return x.g; });
+  if (!rows.length) return '';
+  var ord = { LIVE: 0, FINAL: 1, PRE: 2 };
+  rows.sort(function(a, b){ return ord[a.e.state] - ord[b.e.state] || a.g.week - b.g.week; });
+  var anyLive = rows.some(function(x){ return x.e.state === 'LIVE'; });
+  var sc = function(v){ return v == null ? '·' : (Math.round(v * 10) / 10).toFixed(1); };
+  var cell = function(x){
+    var g = x.g, e = x.e;
+    var badge = e.state === 'LIVE' ? '<span class="sb-lv lv">LIVE</span>' : e.state === 'FINAL' ? '<span class="sb-lv fn">FINAL</span>' : '<span class="sb-lv pre">PRE</span>';
+    var lean = e.pLive == null ? null : (e.pLive >= 0.5 ? { t: g.a, p: e.pLive } : { t: g.b, p: 1 - e.pLive });
+    return '<div class="sb-lvc">' + badge + '<div class="sb-lvc__m">' + pill(g.a, 16) + '<b>' + sc(e.scoreA) + '</b><em>–</em><b>' + sc(e.scoreB) + '</b>' + pill(g.b, 16) + '</div>' +
+      (lean ? '<span class="sb-lvp ' + oc(lean.p) + '">' + T[lean.t].abbr + ' ' + pct(lean.p) + '</span>' : '<span class="sb-lvp">tip-off</span>') + '</div>';
+  };
+  return '<div class="sb-live' + (ui.live ? '' : ' off') + '"><div class="sb-live__h"><span class="sb-live__k' + (anyLive ? ' on' : '') + '">' + (anyLive ? '● LIVE' : 'This week') + '</span><span class="sb-live__s">' + (ui.live ? 'live scores are feeding the race' : 'live scores paused') + '</span><button type="button" class="sb-btn xs gh" data-act="livetoggle">' + (ui.live ? 'Live: On' : 'Live: Off') + '</button></div>' +
+    (ui.live ? '<div class="sb-live__b">' + rows.map(cell).join('') + '</div>' : '') + '</div>';
+}
 
 /* ---- count accessors ---- */
 function R(t){ return CNT[T[t].conf]; }
@@ -965,6 +1110,15 @@ function lockCard(c){
 
 /* ---- bar ---- */
 function bar(){
+  // Postseason: championships are over \u2014 show a final/complete state, not a projection.
+  if (SB_PHASE === 'post') {
+    $('wkb').textContent = SB_CCG_WEEK; $('wke').textContent = 'FINAL';
+    $('wkn').textContent = 'Championships complete';
+    $('mus').innerHTML = proj.ccg.map(function(x, c){ return '<span class="sb-mu"><i>' + C[c].name.replace('Big Ten', 'B1G') + '</i>' + pill(x.w, 18) + '</span>'; }).join('');
+    $('tsub').textContent = 'Playoff bracket is set \u00b7 see the Playoff Bracket';
+    $('foot').innerHTML = '<b>Final</b> \u00b7 championship week complete';
+    return;
+  }
   // Regular season complete \u2192 no open reg-season games \u2192 championship-week state:
   // the bracket of six title games is all that's left to project.
   var champWeek = SB_ACTUAL_PLAYED >= SB_WEEKS;
@@ -974,9 +1128,11 @@ function bar(){
   $('wkn').textContent = champWeek ? 'Conf Championships \u00b7 Wk ' + SB_CCG_WEEK : 'Wks ' + nx + '\u2013' + SB_WEEKS + ' + CCG';
   $('mus').innerHTML = proj.ccg.map(function(x, c){ return '<span class="sb-mu"><i>' + C[c].name.replace('Big Ten', 'B1G') + '</i>' + pill(x.a, 18) + '<em>v</em>' + pill(x.b, 18) + '</span>'; }).join('');
   var left = B.open.filter(function(g){ return picks[g.id] == null; }).length;
-  $('tsub').textContent = champWeek
+  var anyLive = ui.live && Object.keys(liveDisplay).some(function(id){ return liveDisplay[id].state === 'LIVE'; });
+  var livePill = anyLive ? '<span class="sb-live-pill">\u25cf LIVE</span> ' : '';
+  $('tsub').innerHTML = livePill + (champWeek
     ? 'Regular season final \u00b7 projecting ' + SB_NC + ' title games (Wk ' + SB_CCG_WEEK + ')'
-    : left + ' games left through Wk ' + SB_WEEKS + ' \u00b7 title games Wk ' + SB_CCG_WEEK;
+    : left + ' games left through Wk ' + SB_WEEKS + ' \u00b7 title games Wk ' + SB_CCG_WEEK);
   $('foot').innerHTML = champWeek
     ? '<b>' + SB_NC + '</b> championship games \u00b7 every outcome counted'
     : '<b>' + B.open.length + '</b> open games \u00b7 every outcome counted';
@@ -1039,7 +1195,18 @@ function pathData(t, cut){
   var bi = i * 2 + (cut === 1 ? 1 : 0), path = null;
   if (r.bestS[bi] >= 0) { path = {}; var bm = r.bestM[bi]; r.free.forEach(function(f, j){ path[f.g.id] = (bm >> j) & 1 ? f.g.b : f.g.a; }); }
   var top = cut === 1 ? r.top1 : r.top2, rivals = r.mem.filter(function(o){ return o !== t && top[r.loc[o]] > 0; });
-  return { t: t, cut: cut, tot: tot, M: r.M, F: r.F, helps: helps, pw: pw, path: path, rivals: rivals, floor: (cut === 1 ? r.floor1 : r.floor2)[i], games: r.G[i] };
+  // The team's own open games as win-chips, and whether winning them all clinches
+  // (so the pathway always leads with the intuitive "win out" story).
+  var ownLits = r.free.filter(function(f){ return f.g.a === t || f.g.b === t; }).map(function(f){ return { g: f.g, w: t, l: f.g.a === t ? f.g.b : f.g.a }; });
+  var on = r.ownN[i], bc = cut === 1 ? r.bC1 : r.bC2;
+  var winOutTot = on > 0 ? r.M / Math.pow(2, on) : 0;            // outcomes where it wins all own games
+  var winOutIn = on > 0 ? bc[i][on] : 0;                         // ...of those, how many reach the cut
+  var winOutPct = winOutTot > 0 ? winOutIn / winOutTot : 0;
+  var winOutClinch = on > 0 && Math.abs(winOutIn - winOutTot) < 0.5;
+  return { t: t, cut: cut, tot: tot, M: r.M, F: r.F, helps: helps, pw: pw, path: path, rivals: rivals,
+    floor: (cut === 1 ? r.floor1 : r.floor2)[i], games: r.G[i],
+    ownN: on, ownLits: ownLits, winOutPct: winOutPct, winOutClinch: winOutClinch,
+    tbIn: r.tbIn[i], tbOut: r.tbOut[i] };
 }
 function litChip(x, d){
   var t = d.t, body;
@@ -1072,18 +1239,35 @@ function pathBody(d){
   }
   if (d.tot === 0) return '<div class="sb-pa__n">Out of ' + spot + ' in all ' + num(d.M) + ' outcomes.</div>';
   var pw = d.pw, h = '';
-  var own = pw.cl.some(function(c){ return c.lits.every(function(x){ return x.w === t; }); });
-  if (own) h += '<div><span class="sb-pa__tag x">Controls own destiny</span></div>';
-  if (pw.cl.length) h += '<div class="sb-scb"><div class="sb-scb__h">' + (d.cut === 1 ? 'Takes No. 1 if' : 'Gets in if') + '</div>' + pwRows(pw.cl, d, 'cl', 3) + '</div>';
-  else h += '<div class="sb-pa__n">No set of results guarantees it \u2014 needs help from other games too.</div>';
-  if (pw.al.length && (!pw.cl.length || d.tot / d.M < 0.5)) h += '<div class="sb-scb al"><div class="sb-scb__h">' + (d.cut === 1 ? 'Still in the No. 1 race if' : 'Still alive if') + '</div>' + pwRows(pw.al, d, 'al', 2) + '</div>';
+  // 1) Always lead with the team's OWN games (the intuitive "win out" story).
+  if (d.ownN > 0) {
+    if (d.winOutClinch) {
+      var tag = d.tbIn > 0 ? '<span class="sb-pa__tag tb">may need tiebreaker</span>' : '<span class="sb-pa__tag x">controls its fate</span>';
+      h += '<div class="sb-scb"><div class="sb-scb__h">' + (d.cut === 1 ? 'Win out \u2192 No. 1 seed' : 'Win out \u2192 in') + tag + '</div><div class="sb-path"><div class="sb-path__l">' + ownChips(d) + '</div></div></div>';
+    } else if (d.winOutPct > 0) {
+      h += '<div class="sb-scb"><div class="sb-scb__h">Win out</div><div class="sb-path"><div class="sb-path__l">' + ownChips(d) + '</div><div class="sb-path__f"><span class="sb-path__s">' + (d.cut === 1 ? 'Takes No. 1' : 'Gets in') + ' ' + pct(d.winOutPct) + ' of the time \u2014 still needs help</span></div></div></div>';
+    }
+  }
+  // 2) Shortcut clinches from OTHER games (exclude the pure win-out cube already shown above).
+  var cl = pw.cl.filter(function(c){ return !(c.lits.length === d.ownN && c.lits.every(function(x){ return x.w === t; })); });
+  if (cl.length) h += '<div class="sb-scb"><div class="sb-scb__h">' + (d.winOutClinch ? 'Also clinches if' : (d.cut === 1 ? 'Takes No. 1 if' : 'Gets in if')) + '</div>' + pwRows(cl, d, 'cl', d.winOutClinch ? 2 : 3) + '</div>';
+  else if (!d.winOutClinch && !(d.winOutPct > 0)) h += '<div class="sb-pa__n">No single set of results guarantees it \u2014 needs help across games.</div>';
+  // 3) Alive / eliminated conditions.
+  if (pw.al.length && !d.winOutClinch && (!cl.length || d.tot / d.M < 0.5)) h += '<div class="sb-scb al"><div class="sb-scb__h">' + (d.cut === 1 ? 'Still in the No. 1 race if' : 'Still alive if') + '</div>' + pwRows(pw.al, d, 'al', 2) + '</div>';
   if (pw.el.length) h += '<div class="sb-scb el"><div class="sb-scb__h">' + (d.cut === 1 ? 'Out of the No. 1 race if' : 'Eliminated if') + '</div>' + pwRows(pw.el, d, 'el', 2) + '</div>';
   return h + tieLine(d);
 }
+function ownChips(d){ return d.ownLits.slice().sort(function(a, b){ return a.g.week - b.g.week; }).map(function(x){ return litChip(x, d); }).join(''); }
 function tieLine(d){
-  var t = d.t, beats = d.rivals.filter(function(o){ return B.priPos[o] > B.priPos[t]; }), loses = d.rivals.filter(function(o){ return B.priPos[o] < B.priPos[t]; });
-  var tie = d.rivals.length ? 'If tied after H2H: wins vs ' + beats.length + ' of ' + d.rivals.length + ' contenders' + (loses.length ? ', loses to' : '') : '';
-  return '<div class="sb-pa__ft"><span>' + tie + '</span>' + loses.map(function(o){ return pill(o, 14); }).join('') + '<span>' + (tie ? '\u00b7 ' : '') + 'Proj AP ' + (B.apProj[t] * 100).toFixed(1) + '% \u00b7 Floor ' + rec(d.floor, d.games - d.floor) + '</span></div>';
+  var t = d.t, tbN = (d.tbIn || 0) + (d.tbOut || 0), h = '';
+  // Tiebreaker watch: when this team's 2nd-seed fate hinges on a tiebreaker in some outcomes.
+  if (tbN > 0) {
+    var winRate = d.tbIn / tbN;
+    h += '<div class="sb-pa__tw"><span class="sb-pa__twk">Tiebreaker watch</span><span>Comes down to a 2nd-seed tie in <b>' + num(tbN) + '</b> outcome' + (tbN > 1 ? 's' : '') + ' \u2014 wins the tiebreaker <b class="' + oc(winRate) + '">' + pct(winRate) + '</b> of them</span></div>';
+  }
+  var loses = d.rivals.filter(function(o){ return B.priPos[o] < B.priPos[t]; });
+  h += '<div class="sb-pa__ft"><span>' + (loses.length ? 'Loses a tiebreaker to ' : '') + '</span>' + loses.map(function(o){ return pill(o, 14); }).join('') + '<span>' + (loses.length ? '\u00b7 ' : '') + 'Proj AP ' + (B.apProj[t] * 100).toFixed(1) + '% \u00b7 Floor ' + rec(d.floor, d.games - d.floor) + '</span></div>';
+  return h;
 }
 function lockedStrip(c){
   var l = B.open.filter(function(g){ return T[g.a].conf === c && picks[g.id] != null; });
@@ -1140,22 +1324,57 @@ function vPlayoff(){
       (rest.length ? '<div class="sb-seed__c">' + rest.map(function(x){ return '<button type="button" class="sb-seed__t" data-act="team" data-t="' + x.t + '" title="' + tip(x) + '">' + pill(x.t, 13) + '<span>' + pct(x.n / tw.C) + '</span></button>'; }).join('') + (c.length > 5 ? '<span class="sb-seed__m">+' + (c.length - 5) + '</span>' : '') + '</div>' : '') +
       '</div></div>';
   }
-  return h + '</div><p class="sb-note">Biggest pill = most likely team at that seed; smaller pills are the other teams that can land there. % = share of the ' + tw.C + ' Week 13 title-game outcomes (regular season with favorites winning). AQ = in only as an auto-bid champion. 16 teams, no byes; the five power-conference champions (ACC/B10/B12/P12/SEC) get auto bids and the AAC champion must earn an at-large bid — all seeded by final national ranking.</p>';
+  return h + '</div>' + vPlayoffImpact() + '<p class="sb-note">Biggest pill = most likely team at that seed; smaller pills are the other teams that can land there. % = share of the ' + tw.C + ' Week 13 title-game outcomes (regular season with favorites winning). AQ = in only as an auto-bid champion. 16 teams, no byes; the five power-conference champions (ACC/B10/B12/P12/SEC) get auto bids and the AAC champion must earn an at-large bid — all seeded by final national ranking.</p>';
+}
+// Title-game impact: for each undecided CCG, how each outcome swings the field/seeding.
+function vPlayoffImpact(){
+  var poOf = function(w, t){ return w.po[t] / w.C; };
+  var seed1 = function(w){ var best = null, bn = -1; SB_ALL.forEach(function(t){ var s = w.seeds[t] ? w.seeds[t][1] : 0; if (s > bn) { bn = s; best = t; } }); return bn > 0 ? best : null; };
+  var cards = [];
+  for (var c = 0; c < SB_NC; c++){
+    if (ccgPick[c] != null) continue;                 // decided → no card
+    var x = proj.ccg[c]; if (x.a == null || x.b == null) continue;
+    var A = twIf(c, x.a), Bb = twIf(c, x.b);
+    var inA = [], inB = [], swing = [];
+    SB_ALL.forEach(function(t){
+      var a = poOf(A, t), b = poOf(Bb, t), d = a - b;
+      if (a > 0.001 && b <= 0.001) inA.push(t);
+      else if (b > 0.001 && a <= 0.001) inB.push(t);
+      else if (Math.abs(d) >= 0.05) swing.push({ t: t, d: d });
+    });
+    inA.sort(function(p, q){ return poOf(A, q) - poOf(A, p); });
+    inB.sort(function(p, q){ return poOf(Bb, q) - poOf(Bb, p); });
+    swing.sort(function(p, q){ return Math.abs(q.d) - Math.abs(p.d); });
+    var n1A = seed1(A), n1B = seed1(Bb);
+    var side = function(champ, w, n1, inList){
+      return '<div class="sb-ti__side"><button type="button" class="sb-ti__win" data-act="ccg" data-c="' + c + '" data-t="' + champ + '" title="Lock ' + T[champ].name + '">' + pill(champ, 20) + '<small>wins</small></button>' +
+        '<div class="sb-ti__row"><span>No. 1 seed</span>' + (n1 != null ? pill(n1, 16) : '<i>—</i>') + '</div>' +
+        '<div class="sb-ti__row"><span>Gets in</span>' + (inList.length ? inList.slice(0, 5).map(function(t){ return tm(t, 16); }).join('') + (inList.length > 5 ? '<span class="sb-seed__m">+' + (inList.length - 5) + '</span>' : '') : '<i>no change</i>') + '</div></div>';
+    };
+    cards.push('<div class="sb-ti"><div class="sb-ti__hd">' + C[c].name + ' Championship</div><div class="sb-ti__b">' + side(x.a, A, n1A, inA) + '<span class="sb-ti__vs">or</span>' + side(x.b, Bb, n1B, inB) + '</div>' +
+      (swing.length ? '<div class="sb-ti__sw"><span>Seed swings</span>' + swing.slice(0, 4).map(function(s){ return '<span class="sb-ti__sg">' + pill(s.t, 14) + '<em class="' + (s.d > 0 ? 'up' : 'dn') + '">' + (s.d > 0 ? '+' : '') + Math.round(s.d * 100) + '</em></span>'; }).join('') + '</div>' : '') + '</div>');
+  }
+  if (!cards.length) return '';
+  return '<div class="sb-tigroup"><div class="sb-pa__t" style="margin:4px 0 2px">Title game impact<small>how each undecided Week-13 result swings the field · tap a winner to lock it</small></div>' + cards.join('') + '</div>';
 }
 
 /* ---- bowls ---- */
 function vBowls(){
   var tip = function(t, n){ return T[t].name + ' \u00b7 ' + num(n) + ' of ' + tw.C + ' outcomes \u00b7 avg final rank #' + Math.round(tw.rank[t]); };
   var lead = function(x){ return '<button type="button" class="sb-seed__lead" data-act="team" data-t="' + x.t + '" title="' + tip(x.t, x.n) + '">' + pill(x.t, 24) + '<span class="sb-bwx__rk">Rk #' + Math.round(tw.rank[x.t]) + '</span><b class="' + oc(x.n / tw.C) + '">' + pct(x.n / tw.C) + '</b></button>'; };
-  return '<div class="sb-bowls">' + SB_BOWLS.map(function(b, bi){
+  var nBowls = tw.maxBowls || 0;
+  if (!nBowls) return '<div class="sb-empty">No bowl-eligible teams yet \u2014 bowls fill once teams reach ' + SB_MIN_WINS + ' wins.</div>';
+  var bowlLogo = function(b){ return b.logo ? '<img class="sb-bw__logo" src="' + b.logo + '" alt=""> ' : '<span class="sb-bw__logo sb-bw__logo--tr">' + TROPHY + '</span>'; };
+  return '<div class="sb-bowls">' + Array.from({ length: nBowls }, function(_, bi){
+    var b = bowlMeta(bi);
     var c = SB_ALL.map(function(t){ var v = tw.bowls[t]; return { t: t, n: v ? v[bi * 2] + v[bi * 2 + 1] : 0 }; }).filter(function(x){ return x.n > 0; }).sort(function(p, q){ return q.n - p.n || tw.rank[p.t] - tw.rank[q.t]; });
     var top = c.slice(0, 2).sort(function(p, q){ return tw.rank[p.t] - tw.rank[q.t]; }), rest = c.slice(2, 7);
-    var h = '<div class="sb-bw"><div class="sb-bw__h"><span class="sb-bw__n">' + b.name + '</span><span class="sb-bw__c">Pick ' + (bi + 1) + '</span></div><div class="sb-bwx">';
+    var h = '<div class="sb-bw"><div class="sb-bw__h">' + bowlLogo(b) + '<span class="sb-bw__n">' + b.name + '</span><span class="sb-bw__c">Pick ' + (bi + 1) + '</span></div><div class="sb-bwx">';
     if (!top.length) return h + '<div class="sb-pa__n">No eligible teams in any outcome</div></div></div>';
     h += '<div class="sb-bwx__s">' + lead(top[0]) + '</div>' + (top[1] ? '<span class="sb-vs">vs</span><div class="sb-bwx__s">' + lead(top[1]) + '</div>' : '') + '</div>';
     if (rest.length) h += '<div class="sb-bwx__o"><span class="sb-bwx__tie">Also possible</span><div class="sb-seed__c">' + rest.map(function(x){ return '<button type="button" class="sb-seed__t" data-act="team" data-t="' + x.t + '" title="' + tip(x.t, x.n) + '">' + pill(x.t, 13) + '<span>' + pct(x.n / tw.C) + ' \u00b7 #' + Math.round(tw.rank[x.t]) + '</span></button>'; }).join('') + (c.length > 7 ? '<span class="sb-seed__m">+' + (c.length - 7) + '</span>' : '') + '</div></div>';
     return h + '</div>';
-  }).join('') + '</div><p class="sb-note">No conference tie-ins \u2014 matchups follow the final national ranking after championship week (record incl. CCG \u2192 national rank). After the 16 playoff teams, the best-ranked ' + SB_MIN_WINS + '+ win teams fill the bowls in order: Pick 1 gets the top two, Pick 2 the next two, and so on. Big pills = most likely matchup; % = share of the ' + tw.C + ' Week 13 title-game outcomes that put the team in that bowl (regular season with favorites winning); Rk = average final national rank.</p>';
+  }).join('') + '</div><p class="sb-note">Every team with ' + SB_MIN_WINS + '+ regular-season wins that misses the playoff is bowl-eligible \u2014 no cap on the number of bowls. Matchups follow the final national ranking after championship week (record incl. CCG \u2192 national rank): Pick 1 gets the top two, Pick 2 the next two, and so on. If an odd number qualify, the highest-ranked ' + (SB_MIN_WINS - 1) + '-win team is invited to fill the last spot. Big pills = most likely matchup; % = share of the ' + tw.C + ' Week 13 title-game outcomes that put the team in that bowl; Rk = average final national rank.</p>';
 }
 
 /* ---- team sheet ---- */
@@ -1190,13 +1409,45 @@ function sheet(){
 }
 function binom(n, k){ var r = 1; for (var i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; }
 
+/* ---- fallback notices ---- */
+function postNotice(){
+  return '<div class="sb-fb"><div class="sb-fb__t">Championship week is complete</div><p class="sb-fb__p">The playoff bracket is set and the bowl matchups are locked — the season projection has wrapped. See the <b>Playoff Bracket</b> on the home page for the live bracket.</p></div>';
+}
+function tooEarlyNotice(){
+  var leaders = '';
+  for (var c = 0; c < SB_NC; c++) { var o = proj.orders[c]; leaders += '<div class="sb-fb__c"><span>' + C[c].name + '</span>' + o.slice(0, 2).map(function(t){ return pill(t, 16); }).join('') + '</div>'; }
+  return '<div class="sb-fb"><div class="sb-fb__t">Conference races are still forming</div><p class="sb-fb__p">Too many games remain to count every outcome exactly (over ' + SB_CAP_BITS + ' open games per conference). Lock some results with <b>Play It Out</b>, or check back closer to championship week. Current projected leaders:</p><div class="sb-fb__g">' + leaders + '</div></div>';
+}
 /* ---- render ---- */
 function view(){
+  if (SB_PHASE === 'post') { $('tabs').innerHTML = ''; $('view').innerHTML = postNotice(); sheet(); return; }
+  if (CNT.length === SB_NC && CNT.every(function(r){ return r && r.over; })) { $('tabs').innerHTML = ''; $('view').innerHTML = tooEarlyNotice(); sheet(); return; }
   tabs();
-  $('view').innerHTML = ui.tab === 'races' ? vRaces() : ui.tab === 'playoff' ? vPlayoff() : vBowls();
+  var banner = (SB_WEEKS - SB_ACTUAL_PLAYED) > 3 ? '<div class="sb-banner">Early-season projection — ' + (SB_WEEKS - SB_ACTUAL_PLAYED) + ' weeks of games still to play, so a lot can still change.</div>' : '';
+  $('view').innerHTML = banner + liveStripView() + (ui.tab === 'races' ? vRaces() : ui.tab === 'playoff' ? vPlayoff() : vBowls());
   sheet();
 }
 function all(){ recompute(); save(); bar(); if (root.classList.contains('is-open')) view(); else sheet(); }
+
+// Poll MFL live scoring (same-origin on the league page) and refresh when it changes.
+var liveTimer = null, liveSig = '';
+function startLive(){
+  if (liveTimer || !window.CFFB_SB_LIVE || SB_PHASE === 'post') return;
+  function tick(){
+    try {
+      window.CFFB_SB_LIVE.fetch().then(function(d){
+        if (!d) return;
+        var sig = JSON.stringify(d);
+        if (sig === liveSig) return;             // unchanged → skip reflow
+        liveSig = sig; liveData = d;
+        if (B) all();
+      }).catch(function(){});
+    } catch (e) {}
+  }
+  tick();
+  liveTimer = setInterval(tick, 40000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) tick(); });
+}
 
 root.addEventListener('click', function(e){
   var b = e.target.closest('[data-act]'); if (!b || !root.contains(b)) return;
@@ -1221,6 +1472,7 @@ root.addEventListener('click', function(e){
   if (a === 'setup') { var ex = lastTies[+b.getAttribute('data-i')]; if (ex) { for (var k2 in ex) picks[k2] = ex[k2]; ui.tab = 'races'; all(); } return; }
   if (a === 'bulk') { B.open.forEach(function(gm){ if (v === 'wk' && gm.week !== ui.wk) return; picks[gm.id] = v === 'dog' ? (gm.p >= .5 ? gm.b : gm.a) : (gm.p >= .5 ? gm.a : gm.b); }); all(); return; }
   if (a === 'reset') { picks = {}; ccgPick = nulls(); poPicks = {}; all(); return; }
+  if (a === 'livetoggle') { ui.live = !ui.live; all(); return; }
 });
 var barEl = root.querySelector('.sb-bar');
 function toggle(){
@@ -1244,6 +1496,7 @@ function init(){
     SB_CCG_RESULTS.forEach(function(w, c){ if (w != null) ccgPick[c] = w; });   // lock any played CCGs
     ui.wk = SB_ACTUAL_PLAYED + 1;
     all();
+    startLive();
   }
   var done = false;
   function go(data){ if (done) return; done = true; apply(data); }
