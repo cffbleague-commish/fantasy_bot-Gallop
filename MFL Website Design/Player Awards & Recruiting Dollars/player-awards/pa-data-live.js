@@ -13,6 +13,20 @@
  */
 (function () {
   var FEED_URL = "__WEBAPP_URL__" + (("__WEBAPP_URL__").indexOf("?") >= 0 ? "&" : "?") + "feed=awards";
+  // Power Rankings feed = the base /exec with no `feed` param. Used by the
+  // Payouts tab for current standings (rank + conference record).
+  var PR_URL = "__WEBAPP_URL__";
+
+  // --- Projected-payout constants (League Bylaws, "Buy-In & Payout") ----------
+  // Top-25 placement payouts by end-of-year ranking: index 0 = rank #1 ... #25.
+  var TOP25 = [600, 300, 235, 200, 170, 150, 140, 135, 130, 125, 120, 115, 110,
+               105, 100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50];
+  var CONF_CHAMP = 100;   // $ per projected conference champion
+  var CONF_SEMI = 50;     // $ per projected conference runner-up / semi-finalist
+  var MAX_POT = 4360;     // Max total pot
+  // Power Rankings uses p12/b12/b10; map onto the awards CONFS keys so the
+  // Payouts tab reuses the same conference accents, labels and inlined logos.
+  var PR_CONF = { p12: "pac", b12: "big12", b10: "b1g", acc: "acc", sec: "sec", aac: "aac" };
 
   // MFL player headshot — same live path the Roster Board / Player Ledger use.
   // Missing photos 404, so a background-image layer just falls back to the
@@ -179,6 +193,42 @@
       });
   };
 
+  // Reshape the Power Rankings payload into the standings the Payouts tab needs.
+  // The component's buildPayouts() does the rank->$ join and projected conf seeds.
+  function reshapePayouts(feed) {
+    window.CFFB_PAYOUTS = {
+      season: Number(feed.season) || "",
+      week: feed.weeksPlayed || "",
+      status: feed.status || "PROJECTED",
+      maxPot: MAX_POT, confChamp: CONF_CHAMP, confSemi: CONF_SEMI, top25: TOP25,
+      teams: (feed.teams || []).map(function (t) {
+        return {
+          id: t.id, abbr: t.abbr, name: t.name, owner: t.owner || "",
+          conf: PR_CONF[t.conf] || t.conf,
+          color: t.bg || "#2A2A2A", txt: t.fg || "#F5F5F5", pill: imgurDirect(t.pill),
+          rank: Number(t.rank) || 999,
+          W: Number(t.W) || 0, L: Number(t.L) || 0,
+          cW: Number(t.cW) || 0, cL: Number(t.cL) || 0
+        };
+      })
+    };
+  }
+
+  window.__loadPlayerPayouts = function () {
+    return fetch(PR_URL, { credentials: "omit" })
+      .then(function (r) { return r.json(); })
+      .then(function (feed) {
+        if (feed && feed.error) throw new Error(feed.error);
+        reshapePayouts(feed);
+        return feed;
+      })
+      .catch(function (e) {
+        // Non-fatal: the other three tabs still render without standings.
+        console.error("[CFFB Player Awards] payouts feed load failed:", e && e.message ? e.message : e);
+      });
+  };
+
   // Kick off immediately; the component picks the globals up when they land.
   window.__loadPlayerAwards();
+  window.__loadPlayerPayouts();
 })();

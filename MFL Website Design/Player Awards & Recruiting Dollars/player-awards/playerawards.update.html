@@ -37,7 +37,7 @@
       </div>
       <div style="margin-top:14px;font-size:var(--tx-md);color:var(--fg-secondary);max-width:560px;text-wrap:pretty;">Award shortlists and projected recruiting dollars, live through Week {{ week }}.</div>
       <div style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;max-width:640px;margin-top:24px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-3);padding:4px;gap:4px;box-sizing:border-box;">
-        <sc-for list="{{ viewTabs }}" as="v" hint-placeholder-count="3">
+        <sc-for list="{{ viewTabs }}" as="v" hint-placeholder-count="4">
           <button onClick="{{ v.onSelect }}" style="cursor:pointer;min-width:0;min-height:44px;padding:8px 6px;border-radius:var(--r-2);font-family:var(--font-display);font-weight:700;font-size:clamp(13px,3.6vw,17px);line-height:1.05;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;border:none;transition:color var(--dur-fast) var(--ease-out);background:transparent;color:var(--fg-tertiary);{{ v.activeStyle }};" style-hover="color:var(--fg-primary)">{{ v.label }}</button>
         </sc-for>
       </div>
@@ -430,10 +430,11 @@
         <sc-for list="{{ dBoard }}" as="fb" hint-placeholder-count="8">
           <button onClick="{{ fb.onSelect }}" style="width:100%;display:grid;grid-template-columns:22px auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 18px;border:none;border-bottom:1px solid rgba(42,42,42,.6);background:transparent;text-align:left;cursor:pointer;color:var(--fg-primary);transition:background var(--dur-fast) var(--ease-out);{{ fb.rowStyle }};" style-hover="background:var(--bg-surface-hover)">
             <span style="font-family:var(--font-display);font-weight:700;font-size:14px;color:var(--fg-tertiary);" class="cffb-num">{{ fb.rank }}</span>
-            <span style="display:inline-flex;align-items:stretch;height:24px;border-radius:4px;overflow:hidden;">
+            <sc-if value="{{ fb.pillHas }}" hint-placeholder-val="{{ false }}"><img src="{{ fb.pillLogo }}" alt="{{ fb.key }}" style="height:24px;width:auto;max-width:100%;object-fit:contain;display:block;"/></sc-if>
+            <sc-if value="{{ fb.pillNo }}" hint-placeholder-val="{{ true }}"><span style="display:inline-flex;align-items:stretch;height:24px;border-radius:4px;overflow:hidden;">
               <span style="width:4px;background:var(--border-strong);{{ fb.confBar }};"></span>
               <span style="display:flex;align-items:center;padding:0 8px;font-family:var(--font-display);font-weight:700;font-size:12px;background:var(--border-strong);color:var(--fg-primary);{{ fb.chipStyle }};">{{ fb.key }}</span>
-            </span>
+            </span></sc-if>
             <span style="display:flex;flex-direction:column;gap:5px;min-width:0;">
               <span style="font-size:11px;color:var(--fg-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ fb.name }} · {{ fb.count }} picks · {{ fb.r1 }} Rd 1</span>
               <span style="height:5px;border-radius:var(--r-pill);background:#1C1C1C;overflow:hidden;"><span style="display:block;height:100%;background:#2F7D5C;{{ fb.barW }};"></span></span>
@@ -455,22 +456,137 @@
 </div>
 </sc-if>
 
+<sc-if value="{{ isPayouts }}" hint-placeholder-val="{{ false }}">
+<div>
+  <!-- ============ PROJECTED PAYOUTS ============ -->
+  <div style="display:flex;align-items:baseline;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin:44px 0 20px;">
+    <div style="display:flex;align-items:baseline;gap:14px;">
+      <div style="width:8px;height:26px;border-radius:1px;background:var(--gold-gradient);"></div>
+      <div style="font-family:var(--font-display);font-weight:700;font-size:30px;line-height:1;text-transform:uppercase;">Projected Payouts</div>
+    </div>
+    <div style="font:600 var(--tx-2xs)/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--fg-tertiary);">{{ payStatusLabel }} · If The Season Ended Today · {{ payWeekLabel }}</div>
+  </div>
+
+  <sc-if value="{{ payLoading }}" hint-placeholder-val="{{ true }}">
+    <div style="padding:40px 18px;text-align:center;font-size:13px;color:var(--fg-tertiary);background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;">Loading standings…</div>
+  </sc-if>
+
+  <sc-if value="{{ payReady }}" hint-placeholder-val="{{ false }}">
+  <div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:6px;padding:6px;margin-bottom:16px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-3);">
+      <sc-for list="{{ payConfTabs }}" as="pc" hint-placeholder-count="7">
+        <button onClick="{{ pc.onSelect }}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:44px;cursor:pointer;padding:10px 6px 8px;border-radius:var(--r-2);transition:color var(--dur-fast) var(--ease-out),background var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out);background:transparent;border:1px solid transparent;color:var(--fg-secondary);{{ pc.activeStyle }};" style-hover="color:var(--fg-primary);background:var(--bg-surface-hover)">
+          <sc-if value="{{ pc.hasLogo }}" hint-placeholder-val="{{ false }}"><span class="{{ pc.logoClass }}" style="width:28px;height:28px;flex-shrink:0;transition:filter var(--dur-fast) var(--ease-out);"></span></sc-if>
+          <sc-if value="{{ pc.noLogo }}" hint-placeholder-val="{{ true }}"><span style="width:28px;height:28px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1C1C1C;border:1px solid var(--border);font:800 9px/1 var(--font-body);letter-spacing:.06em;{{ pc.allStyle }};">ALL</span></sc-if>
+          <span style="font-family:var(--font-display);font-weight:700;font-size:15px;line-height:1;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;">{{ pc.label }}</span>
+          <span style="font-family:var(--font-body);font-weight:600;font-size:10px;line-height:1;font-variant-numeric:tabular-nums;background:#101010;border-radius:var(--r-pill);padding:3px 8px;color:var(--fg-tertiary);{{ pc.countColor }};" class="cffb-num">{{ pc.count }}</span>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:16px;">
+      <div style="padding:14px 16px;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;border-top:3px solid #C9A227;">
+        <div style="font:600 9px/1.1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--fg-secondary);">Projected Pot Used</div>
+        <div style="font-family:var(--font-display);font-weight:700;font-size:30px;line-height:1;margin-top:6px;background:var(--gold-gradient);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;" class="cffb-num">${{ payPotUsed }}</div>
+        <div style="font-size:10px;color:var(--fg-tertiary);margin-top:4px;" class="cffb-num">{{ payPotPct }} of ${{ payPotMax }} max pot</div>
+      </div>
+      <div style="padding:14px 16px;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;border-top:3px solid #3B82C4;">
+        <div style="font:600 9px/1.1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--fg-secondary);">Teams In The Money</div>
+        <div style="font-family:var(--font-display);font-weight:700;font-size:30px;line-height:1;margin-top:6px;" class="cffb-num">{{ payInMoney }}</div>
+        <div style="font-size:10px;color:var(--fg-tertiary);margin-top:4px;">Top 25 finish + conference awards</div>
+      </div>
+      <div style="padding:14px 16px;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;border-top:3px solid #2F7D5C;">
+        <div style="font:600 9px/1.1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--fg-secondary);">Top Projected</div>
+        <div style="display:flex;align-items:center;gap:8px;min-height:30px;margin-top:6px;" title="{{ payTopName }}">
+          <sc-if value="{{ payTopHasPill }}" hint-placeholder-val="{{ false }}"><img src="{{ payTopPill }}" alt="{{ payTopName }}" style="height:28px;width:auto;max-width:100%;display:block;object-fit:contain;"/></sc-if>
+          <sc-if value="{{ payTopNoPill }}" hint-placeholder-val="{{ true }}"><span style="display:inline-flex;align-items:stretch;height:26px;border-radius:5px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);"><span style="width:6px;background:var(--border-strong);{{ payTopConfBar }};"></span><span style="display:flex;align-items:center;padding:0 9px;font-family:var(--font-display);font-weight:700;font-size:13px;letter-spacing:.02em;background:var(--border-strong);color:var(--fg-primary);{{ payTopChip }};">{{ payTopKey }}</span></span></sc-if>
+          <span style="font-family:var(--font-display);font-weight:700;font-size:20px;color:#6FC291;" class="cffb-num">${{ payTopAmt }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;">
+
+      <div style="flex:3 1 460px;min-width:0;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--border);">
+          <span style="font:700 var(--tx-2xs)/1 var(--font-body);letter-spacing:.18em;text-transform:uppercase;color:var(--fg-secondary);">Projected Payouts · {{ payScope }}</span>
+          <span style="font:600 9px/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--fg-tertiary);">Based on current power ranking</span>
+        </div>
+        <div style="overflow-x:auto;">
+         <div style="min-width:620px;">
+          <div style="display:grid;grid-template-columns:48px 1fr 60px 70px 60px 68px;gap:10px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--border);font:600 9px/1 var(--font-body);letter-spacing:.13em;text-transform:uppercase;color:var(--fg-tertiary);">
+            <span>Rank</span><span>Team</span><span style="text-align:right;">Record</span><span style="text-align:right;">Top 25</span><span style="text-align:right;">Conf</span><span style="text-align:right;color:var(--gold);">Total</span>
+          </div>
+          <sc-for list="{{ payRows }}" as="pr" hint-placeholder-count="10">
+            <div style="display:grid;grid-template-columns:48px 1fr 60px 70px 60px 68px;gap:10px;align-items:center;padding:11px 18px;border-bottom:1px solid rgba(42,42,42,.55);" style-hover="background:var(--bg-surface-hover)">
+              <span style="font-family:var(--font-display);font-weight:700;font-size:16px;color:var(--fg-tertiary);" class="cffb-num">{{ pr.rankStr }}</span>
+              <span style="display:flex;align-items:center;gap:10px;min-width:0;">
+                <sc-if value="{{ pr.pillHas }}" hint-placeholder-val="{{ false }}"><img src="{{ pr.pill }}" alt="{{ pr.abbr }}" style="height:24px;width:auto;max-width:92px;object-fit:contain;display:block;flex:none;"/></sc-if>
+                <sc-if value="{{ pr.pillNo }}" hint-placeholder-val="{{ true }}"><span style="display:inline-flex;align-items:stretch;height:22px;border-radius:4px;overflow:hidden;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);"><span style="width:4px;background:var(--border-strong);background:{{ pr.confAccent }};"></span><span style="display:flex;align-items:center;padding:0 8px;font-family:var(--font-display);font-weight:700;font-size:11px;background:var(--border-strong);color:var(--fg-primary);background:{{ pr.color }};color:{{ pr.txt }};">{{ pr.abbr }}</span></span></sc-if>
+                <span style="min-width:0;display:flex;flex-direction:column;gap:3px;">
+                  <span style="font-family:var(--font-display);font-weight:700;font-size:16px;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ pr.name }}</span>
+                  <sc-if value="{{ pr.confHas }}" hint-placeholder-val="{{ false }}"><span style="align-self:flex-start;font:700 8px/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;padding:3px 6px;border-radius:2px;{{ pr.confChipStyle }}">{{ pr.confLabel }} {{ pr.confAmtStr }}</span></sc-if>
+                </span>
+              </span>
+              <span style="text-align:right;font-size:12px;color:var(--fg-secondary);" class="cffb-num">{{ pr.record }}</span>
+              <span style="text-align:right;font-family:var(--font-display);font-weight:700;font-size:16px;" class="cffb-num">{{ pr.placeStr }}</span>
+              <span style="text-align:right;font-size:12px;color:var(--fg-secondary);" class="cffb-num">{{ pr.confAmtStr }}</span>
+              <span style="text-align:right;font-family:var(--font-display);font-weight:700;font-size:18px;color:var(--gold);" class="cffb-num">{{ pr.totalStr }}</span>
+            </div>
+          </sc-for>
+         </div>
+        </div>
+      </div>
+
+      <div style="flex:2 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px;">
+        <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px;">
+          <div style="font:700 var(--tx-2xs)/1 var(--font-body);letter-spacing:.18em;text-transform:uppercase;color:var(--fg-secondary);margin-bottom:10px;">Conference Awards</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(42,42,42,.6);font-size:12px;color:var(--fg-secondary);"><span>Conference Champion</span><span style="font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--gold);" class="cffb-num">+${{ payConfChamp }}</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:12px;color:var(--fg-secondary);"><span>Conference Semi-Finalist</span><span style="font-family:var(--font-display);font-weight:700;font-size:15px;color:#8FB4E8;" class="cffb-num">+${{ payConfSemi }}</span></div>
+          <div style="margin-top:10px;font-size:10px;line-height:1.5;color:var(--fg-tertiary);text-wrap:pretty;">Projected from current conference standings — #1 in each conference is the projected champion, #2 the runner-up. Final conference payouts are set by the actual conference championships.</div>
+        </div>
+        <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px;">
+          <div style="font:700 var(--tx-2xs)/1 var(--font-body);letter-spacing:.18em;text-transform:uppercase;color:var(--fg-secondary);margin-bottom:10px;">Top 25 Finish Payouts</div>
+          <div style="max-height:360px;overflow-y:auto;">
+            <sc-for list="{{ payLadder }}" as="pl" hint-placeholder-count="10">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(42,42,42,.6);font-size:12px;color:var(--fg-secondary);"><span class="cffb-num">{{ pl.label }}</span><span style="font-family:var(--font-display);font-weight:700;font-size:15px;color:#6FC291;" class="cffb-num">${{ pl.amt }}</span></div>
+            </sc-for>
+          </div>
+          <div style="margin-top:10px;font-size:10px;line-height:1.5;color:var(--fg-tertiary);text-wrap:pretty;">Top 25 payout is based on end-of-year ranking (after NFL Week 17). Shown here as a live projection from the current power ranking.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+</div>
+</sc-if>
+
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:1180},&quot;defaultView&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;Awards Watch&quot;,&quot;options&quot;:[&quot;Awards Watch&quot;,&quot;Recruiting $&quot;,&quot;NFL Draft&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Dashboard&quot;,&quot;label&quot;:&quot;Default view on load&quot;},&quot;highlightLeader&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Awards&quot;,&quot;label&quot;:&quot;Gold hero treatment on front-runner&quot;},&quot;maxFinalists&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:9,&quot;min&quot;:4,&quot;max&quot;:9,&quot;step&quot;:1,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Awards&quot;,&quot;label&quot;:&quot;Finalists shown per national award&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:1180},&quot;defaultView&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;Awards Watch&quot;,&quot;options&quot;:[&quot;Awards Watch&quot;,&quot;Recruiting $&quot;,&quot;NFL Draft&quot;,&quot;Payouts&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Dashboard&quot;,&quot;label&quot;:&quot;Default view on load&quot;},&quot;highlightLeader&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Awards&quot;,&quot;label&quot;:&quot;Gold hero treatment on front-runner&quot;},&quot;maxFinalists&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:9,&quot;min&quot;:4,&quot;max&quot;:9,&quot;step&quot;:1,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Awards&quot;,&quot;label&quot;:&quot;Finalists shown per national award&quot;}}">
 class Component extends DCLogic {
-  state = { view: null, award: 'heisman', conf: 'sec', tier: 'first', recConf: 'all', recTeam: null, dConf: 'all', dRound: 'all', dFocus: null };
+  state = { view: null, award: 'heisman', conf: 'sec', tier: 'first', recConf: 'all', recTeam: null, dConf: 'all', dRound: 'all', dFocus: null, payConf: 'all' };
 
   componentDidMount() {
     this._onRs = () => { const n = window.innerWidth < 600; if (n !== this.state.narrow) this.setState({ narrow: n }); };
     window.addEventListener('resize', this._onRs); this._onRs();
-    if (!window.CFFB_AWARDS || !window.CFFB_RECRUITING || !window.CFFB_NFLDRAFT) {
+    // First paint is gated on the three core globals (awards/recruiting/draft).
+    // CFFB_PAYOUTS is a separate Power-Rankings fetch that may lag or fail, so we
+    // never block on it — we just re-render once it lands. A cap stops polling.
+    const core = () => window.CFFB_AWARDS && window.CFFB_RECRUITING && window.CFFB_NFLDRAFT;
+    let coreDone = !!core(), payDone = !!window.CFFB_PAYOUTS;
+    if (!coreDone || !payDone) {
       this._t = setInterval(() => {
-        if (window.CFFB_AWARDS && window.CFFB_RECRUITING && window.CFFB_NFLDRAFT) { clearInterval(this._t); this.forceUpdate(); }
+        let changed = false;
+        if (!coreDone && core()) { coreDone = true; changed = true; }
+        if (!payDone && window.CFFB_PAYOUTS) { payDone = true; changed = true; }
+        if (changed) this.forceUpdate();
+        if (coreDone && payDone) { clearInterval(this._t); this._t = null; }
       }, 40);
+      this._payCap = setTimeout(() => { if (this._t) { clearInterval(this._t); this._t = null; } }, 12000);
     }
   }
-  componentWillUnmount() { if (this._onRs) window.removeEventListener('resize', this._onRs); if (this._t) clearInterval(this._t); if (this._swRo) this._swRo.disconnect(); }
+  componentWillUnmount() { if (this._onRs) window.removeEventListener('resize', this._onRs); if (this._t) clearInterval(this._t); if (this._payCap) clearTimeout(this._payCap); if (this._swRo) this._swRo.disconnect(); }
 
   posColor(pos) {
     const m = { QB:['#C9A227','#0A0A0A'], RB:['#3B82C4','#F5F5F5'], WR:['#7BA4C9','#0A0A0A'], TE:['#8B6F1F','#F5F5F5'], HC:['#2A2A2A','#F5F5F5'] };
@@ -613,7 +729,9 @@ class Component extends DCLogic {
     }));
     const shown = confPicks.filter((p) => rnd === 'all' || p.round === rnd);
     const ownerVals = (o) => {
-      const t = T[o] || { name: o, color: '#2A2A2A', txt: '#F5F5F5' }, logo = t.logo || '';
+      // Round owner badge: prefer the square team icon (fills the circle cleanly),
+      // then the pill, then the team-color + initials fallback. Mirrors the beeswarm.
+      const t = T[o] || { name: o, color: '#2A2A2A', txt: '#F5F5F5' }, logo = t.squareLogo || t.logo || '';
       return {
         key: t.abbr || o, name: t.name, logo: logo || '', hasLogo: !!logo, noLogo: !logo,
         ringStyle: 'border-color:' + accent(o) + (focus && focus !== o ? ';opacity:.35' : focus === o ? ';box-shadow:0 0 0 2px var(--bg-surface),0 0 0 4px var(--gold);z-index:3' : ''),
@@ -646,8 +764,10 @@ class Component extends DCLogic {
     const maxB = Math.max(1, ...board.map((b) => b.bonus));
     const dBoard = board.map((b, i) => {
       const t = T[b.key] || { name: b.key, color: '#2A2A2A', txt: '#F5F5F5' };
+      const pill = t.logo || '';
       return {
         key: t.abbr || b.key, rank: i + 1, name: t.name, bonus: b.bonus, count: b.count, r1: b.r1,
+        pillLogo: pill, pillHas: !!pill, pillNo: !pill,
         chipStyle: 'background:' + t.color + ';color:' + t.txt, confBar: 'background:' + accent(b.key),
         barW: 'width:' + (b.bonus / maxB * 100).toFixed(1) + '%',
         rowStyle: focus === b.key ? 'background:rgba(201,162,39,.08);box-shadow:inset 3px 0 0 var(--gold)' : focus ? 'opacity:.55' : '',
@@ -797,26 +917,115 @@ class Component extends DCLogic {
     };
   }
 
+  buildPayouts(P, D) {
+    const empty = {
+      payLoading: true, payReady: false, payConfTabs: [], payRows: [], payLadder: [],
+      payScope: '', payStatusLabel: 'PROJECTED', payWeekLabel: '',
+      payPotUsed: 0, payPotMax: 0, payPotPct: '0%', payInMoney: 0,
+      payConfChamp: 0, payConfSemi: 0,
+      payTopName: '—', payTopAmt: 0, payTopPill: '', payTopHasPill: false, payTopNoPill: true,
+      payTopChip: '', payTopKey: '—', payTopConfBar: '',
+    };
+    if (!P || !P.teams || !P.teams.length) return empty;
+    const top25 = P.top25 || [];
+    const payoutOf = (rank) => (rank >= 1 && rank <= top25.length ? top25[rank - 1] : 0);
+    const confOrder = (D && D.confOrder) || ['sec', 'b1g', 'acc', 'big12', 'aac', 'pac'];
+    const confMeta = (c) => (D && D.conferences && D.conferences[c]) || {};
+
+    // Projected conference seeds (if the season ended today): within each
+    // conference #1 by conference record = champ, #2 = runner-up ("semi-finalist").
+    // Heuristic — the real bids come from Power Rankings / Scenario Builder.
+    const award = {};
+    const byConf = {};
+    P.teams.forEach((t) => { (byConf[t.conf] = byConf[t.conf] || []).push(t); });
+    Object.keys(byConf).forEach((c) => {
+      const seeds = byConf[c].slice().sort((a, b) =>
+        (b.cW - a.cW) || ((b.cW - b.cL) - (a.cW - a.cL)) || (a.rank - b.rank));
+      if (seeds[0]) award[seeds[0].id] = { kind: 'champ', amt: P.confChamp };
+      if (seeds[1]) award[seeds[1].id] = { kind: 'semi', amt: P.confSemi };
+    });
+
+    const rowOf = (t) => {
+      const placement = payoutOf(t.rank);
+      const aw = award[t.id] || null;
+      const confAmt = aw ? aw.amt : 0;
+      const total = placement + confAmt;
+      return {
+        id: t.id, rank: t.rank, rankStr: '#' + t.rank, abbr: t.abbr, name: t.name,
+        conf: t.conf, confAccent: confMeta(t.conf).accent || 'var(--gold)',
+        color: t.color, txt: t.txt, pill: t.pill, pillHas: !!t.pill, pillNo: !t.pill,
+        record: t.W + '-' + t.L,
+        placement: placement, placeStr: placement ? '$' + placement : '—',
+        confHas: !!aw, confAmtStr: aw ? '+$' + confAmt : '',
+        confLabel: aw ? (aw.kind === 'champ' ? 'CONF CHAMP' : 'CONF SEMI') : '',
+        confChipStyle: aw
+          ? (aw.kind === 'champ'
+            ? 'background:rgba(201,162,39,.16);color:var(--gold);border:1px solid rgba(201,162,39,.4);'
+            : 'background:rgba(59,125,216,.16);color:#8FB4E8;border:1px solid rgba(59,125,216,.4);')
+          : '',
+        total: total, totalStr: '$' + total,
+      };
+    };
+    const all = P.teams.map(rowOf);
+    const inMoney = all.filter((r) => r.total > 0);
+    const potUsed = inMoney.reduce((s, r) => s + r.total, 0);
+
+    const confKey = this.state.payConf;
+    const payConfTabs = [{ key: 'all', label: 'All' }]
+      .concat(confOrder.map((k) => ({ key: k, label: confMeta(k).label || k })))
+      .map((c) => {
+        const active = c.key === confKey;
+        const count = c.key === 'all' ? inMoney.length : inMoney.filter((r) => r.conf === c.key).length;
+        return {
+          key: c.key, label: c.label, count,
+          hasLogo: c.key !== 'all', noLogo: c.key === 'all',
+          logoClass: c.key === 'all' ? 'pa-conf-logo' : this.confLogoClass(c.key, active),
+          ...this.confTabLook(c.key, active, D),
+          onSelect: () => this.setState({ payConf: c.key }),
+        };
+      });
+
+    const shown = (confKey === 'all' ? inMoney : inMoney.filter((r) => r.conf === confKey))
+      .slice().sort((a, b) => (b.total - a.total) || (a.rank - b.rank));
+    const top = inMoney.slice().sort((a, b) => (b.total - a.total) || (a.rank - b.rank))[0] || null;
+    const payLadder = top25.map((amt, i) => ({ label: '#' + (i + 1), amt }));
+
+    return {
+      payLoading: false, payReady: true, payConfTabs, payRows: shown, payLadder,
+      payScope: confKey === 'all' ? 'All Conferences' : (confMeta(confKey).label || confKey),
+      payStatusLabel: P.status || 'PROJECTED',
+      payWeekLabel: P.week ? ('Thru Week ' + P.week) : '',
+      payPotUsed: potUsed, payPotMax: P.maxPot,
+      payPotPct: Math.round(potUsed / Math.max(P.maxPot, 1) * 100) + '%',
+      payInMoney: inMoney.length, payConfChamp: P.confChamp, payConfSemi: P.confSemi,
+      payTopName: top ? top.name : '—', payTopAmt: top ? top.total : 0,
+      payTopPill: top ? top.pill : '', payTopHasPill: !!(top && top.pill), payTopNoPill: !(top && top.pill),
+      payTopChip: top ? ('background:' + top.color + ';color:' + top.txt) : '',
+      payTopKey: top ? top.abbr : '—', payTopConfBar: top ? ('background:' + top.confAccent) : '',
+    };
+  }
+
   renderVals() {
     const D = window.CFFB_AWARDS;
     const R = window.CFFB_RECRUITING;
     const highlight = this.props.highlightLeader !== false;
     const spot = this.props.showSpotlight !== false;
     const maxF = Math.max(4, Math.min(9, this.props.maxFinalists ?? 9));
-    const view = this.state.view || (this.props.defaultView === 'Recruiting $' ? 'recruiting' : this.props.defaultView === 'NFL Draft' ? 'draft' : 'awards');
-    const isAwards = view === 'awards', isRecruiting = view === 'recruiting', isDraft = view === 'draft';
+    const view = this.state.view || (this.props.defaultView === 'Recruiting $' ? 'recruiting' : this.props.defaultView === 'NFL Draft' ? 'draft' : this.props.defaultView === 'Payouts' ? 'payouts' : 'awards');
+    const isAwards = view === 'awards', isRecruiting = view === 'recruiting', isDraft = view === 'draft', isPayouts = view === 'payouts';
 
-    const viewTabs = [['awards', 'Awards Watch'], ['draft', 'NFL Draft'], ['recruiting', 'Recruiting $']].map(([k, label]) => ({
+    const viewTabs = [['awards', 'Awards Watch'], ['draft', 'NFL Draft'], ['recruiting', 'Recruiting $'], ['payouts', 'Payouts']].map(([k, label]) => ({
       key: k, label,
       activeStyle: k === view ? 'background:var(--bg-surface-elev);box-shadow:inset 0 2px 0 var(--gold);color:var(--fg-primary);' : '',
       onSelect: () => this.setState({ view: k }),
     }));
 
     const N = window.CFFB_NFLDRAFT;
-    if (!D || !R || !N) return { isAwards, isRecruiting, isDraft, viewTabs, dk: {}, dConfTabs: [], dRoundTabs: [], dRounds: [], dBoard: [], pickIn: null, raceAnim: null, dScale: [], showSpotlight: spot, highlightLeader: highlight, seasonLine: 'Season', week: '—', awardName: '', awardTabs: [], finalists: [], leader: { metrics: [], formulaParts: [] }, confTabs: [], tierTabs: [], roster: [], conf: { accent: 'var(--gold)', label: '' }, statMainLabel: '', statSubLabel: '', tierLabel: '', recWeek: '—', nextSeason: '', recScopeLabel: '', recConfTabs: [], recRank: [], sel: {}, swarmDots: [], swarmTicks: [], hasDotTip: false, dotTipPos: '', dotTipHead: '', dotTipBody: '' };
+    if (!D || !R || !N) return { isAwards, isRecruiting, isDraft, isPayouts, payLoading: true, payReady: false, payConfTabs: [], payRows: [], payLadder: [], viewTabs, dk: {}, dConfTabs: [], dRoundTabs: [], dRounds: [], dBoard: [], pickIn: null, raceAnim: null, dScale: [], showSpotlight: spot, highlightLeader: highlight, seasonLine: 'Season', week: '—', awardName: '', awardTabs: [], finalists: [], leader: { metrics: [], formulaParts: [] }, confTabs: [], tierTabs: [], roster: [], conf: { accent: 'var(--gold)', label: '' }, statMainLabel: '', statSubLabel: '', tierLabel: '', recWeek: '—', nextSeason: '', recScopeLabel: '', recConfTabs: [], recRank: [], sel: {}, swarmDots: [], swarmTicks: [], hasDotTip: false, dotTipPos: '', dotTipHead: '', dotTipBody: '' };
 
     const rec = this.buildRecruiting(R, D);
     const drf = this.buildDraft(N, R, D);
+    const pay = this.buildPayouts(window.CFFB_PAYOUTS, D);
 
     const tier = this.state.tier;
     // Feed completeness varies (early season may lack national finalists and/or
@@ -885,7 +1094,7 @@ class Component extends DCLogic {
     });
 
     return {
-      isAwards, isRecruiting, isDraft, viewTabs, ...drf,
+      isAwards, isRecruiting, isDraft, isPayouts, viewTabs, ...drf, ...pay,
       raceAnim: this.state.narrow ? null : (() => { const hz = D.national && D.national.heisman, f = hz && hz.finalists && hz.finalists[0]; return this.bannerAnim('The Race for ', 'the Heisman', f && f.team ? f.name + ' (' + f.team.abbr + ') leads \u00B7 Week ' + D.week : 'Week ' + D.week); })(),
       showSpotlight: spot, highlightLeader: highlight,
       seasonLine: 'Season ' + D.season + ' · Through Week ' + D.week, week: D.week,
