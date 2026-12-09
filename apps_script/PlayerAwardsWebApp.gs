@@ -373,10 +373,17 @@ function buildTheoreticalDraft(year) {
         reason: String(row[idx["DraftReason"]] || ""),
         seasonPoints: numOrZero(row[idx["SeasonPoints"]]),
         posRank: numOrZero(row[idx["PositionRank"]]),
-        owners: []
+        owners: [],
+        // Per-copy draft reason keyed by owning franchise id. Copies of the same
+        // player can differ (one owner's copy is GRADUATING, another's is
+        // COULD_DECLARE), so the board can tag each copy and split the per-team bar.
+        ownerReasons: {}
       };
     }
-    if (fid && fid !== "000" && p.owners.indexOf(fid) < 0) p.owners.push(fid);
+    if (fid && fid !== "000" && p.owners.indexOf(fid) < 0) {
+      p.owners.push(fid);
+      p.ownerReasons[fid] = String(row[idx["DraftReason"]] || "");
+    }
   });
 
   const picks = Object.keys(byPlayer).map(function (k) { return byPlayer[k]; });

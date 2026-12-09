@@ -751,6 +751,10 @@ function getGamedayAppearancesByTeam(year, throughWeek) {
 
   const asBool = v => v === true || String(v).toUpperCase() === "TRUE";
 
+  // College Gameday / Game of the Week are regular-season-only concepts, so
+  // never pay out for postseason weeks even if older rows carry TRUE flags.
+  const rsWeeks = getRegularSeasonWeeksForYear(year);
+
   // Track unique weeks per team so duplicate rows can't double-count a week
   const gotwWeeks = {};    // fId -> Set(week)
   const gamedayWeeks = {}; // fId -> Set(week)
@@ -759,6 +763,7 @@ function getGamedayAppearancesByTeam(year, throughWeek) {
     if (Number(row[yearCol]) !== Number(year)) return;
     const week = Number(row[weekCol]);
     if (week > throughWeek) return;
+    if (week > rsWeeks) return;   // GameDay / GOTW are regular-season only
 
     const fId = String(row[fidCol] || "").padStart(3, "0");
     if (!fId || fId === "000") return;

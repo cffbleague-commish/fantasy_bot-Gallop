@@ -24,6 +24,16 @@
    appends data-URI overrides of the same selectors (later declaration wins). */
 .pa-hero--awards{background:#0B0906 url(../../assets/heisman-stage.png) 72% 8%/cover no-repeat}
 .pa-hero--draft{background:#07101F url(../../assets/nfl-draft-stage.png) center 38%/cover no-repeat}
+/* Payouts tab — responsive. Media queries must live here (helmet style);
+   dc-runtime inline styles can't hold @media. */
+.pa-tabbar{display:flex;flex-wrap:wrap;gap:4px;}
+.pa-tabbar>button{flex:1 1 130px;}
+.pa-pay-grid{display:grid;grid-template-columns:48px 1fr 60px 70px 60px 68px;gap:10px;align-items:center;}
+@media (max-width:560px){
+  .pa-pay-grid{grid-template-columns:30px minmax(0,1fr) 62px;gap:8px;}
+  .pa-pay-hide{display:none!important;}
+  .pa-tabbar>button{flex:1 1 44%;}
+}
 </style>
 </helmet>
 <div style="max-width:1280px;margin:0 auto;padding:0 24px 72px;font-family:var(--font-body);color:var(--fg-primary);background:var(--bg-canvas);">
@@ -36,7 +46,7 @@
         <div style="font-family:var(--font-display);font-weight:700;font-size:30px;line-height:1;text-transform:uppercase;">League Awards and Recruiting Dollars</div>
       </div>
       <div style="margin-top:14px;font-size:var(--tx-md);color:var(--fg-secondary);max-width:560px;text-wrap:pretty;">Award shortlists and projected recruiting dollars, live through Week {{ week }}.</div>
-      <div style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;max-width:640px;margin-top:24px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-3);padding:4px;gap:4px;box-sizing:border-box;">
+      <div class="pa-tabbar" style="width:100%;max-width:640px;margin-top:24px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-3);padding:4px;box-sizing:border-box;">
         <sc-for list="{{ viewTabs }}" as="v" hint-placeholder-count="4">
           <button onClick="{{ v.onSelect }}" style="cursor:pointer;min-width:0;min-height:44px;padding:8px 6px;border-radius:var(--r-2);font-family:var(--font-display);font-weight:700;font-size:clamp(13px,3.6vw,17px);line-height:1.05;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;border:none;transition:color var(--dur-fast) var(--ease-out);background:transparent;color:var(--fg-tertiary);{{ v.activeStyle }};" style-hover="color:var(--fg-primary)">{{ v.label }}</button>
         </sc-for>
@@ -411,6 +421,7 @@
                     <sc-if value="{{ ow.noLogo }}" hint-placeholder-val="{{ true }}">{{ ow.key }}</sc-if>
                     <sc-if value="{{ ow.hasLogo }}" hint-placeholder-val="{{ false }}"><img src="{{ ow.logo }}" alt="" style="width:86%;height:86%;object-fit:contain;display:block;"/></sc-if>
                   </span>
+                  <span style="position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg-surface);{{ ow.dotColor }};"></span>
                 </span>
               </sc-for>
             </span>
@@ -427,6 +438,10 @@
           <span style="font:700 var(--tx-2xs)/1 var(--font-body);letter-spacing:.18em;text-transform:uppercase;color:var(--fg-secondary);">Draft $ by Franchise</span>
           <sc-if value="{{ dHasFocus }}" hint-placeholder-val="{{ false }}"><button onClick="{{ dClearFocus }}" style="cursor:pointer;background:none;border:none;padding:0;font:600 10px/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);">Clear</button></sc-if>
         </div>
+        <div style="display:flex;flex-wrap:wrap;gap:14px;padding:8px 18px;border-bottom:1px solid var(--border);font:600 9px/1 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--fg-tertiary);">
+          <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:2px;background:#2F7D5C;"></span>Graduating</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:2px;background:#3B82C4;"></span>Could Declare Early</span>
+        </div>
         <sc-for list="{{ dBoard }}" as="fb" hint-placeholder-count="8">
           <button onClick="{{ fb.onSelect }}" style="width:100%;display:grid;grid-template-columns:22px auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 18px;border:none;border-bottom:1px solid rgba(42,42,42,.6);background:transparent;text-align:left;cursor:pointer;color:var(--fg-primary);transition:background var(--dur-fast) var(--ease-out);{{ fb.rowStyle }};" style-hover="background:var(--bg-surface-hover)">
             <span style="font-family:var(--font-display);font-weight:700;font-size:14px;color:var(--fg-tertiary);" class="cffb-num">{{ fb.rank }}</span>
@@ -437,7 +452,7 @@
             </span></sc-if>
             <span style="display:flex;flex-direction:column;gap:5px;min-width:0;">
               <span style="font-size:11px;color:var(--fg-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ fb.name }} · {{ fb.count }} picks · {{ fb.r1 }} Rd 1</span>
-              <span style="height:5px;border-radius:var(--r-pill);background:#1C1C1C;overflow:hidden;"><span style="display:block;height:100%;background:#2F7D5C;{{ fb.barW }};"></span></span>
+              <span style="display:flex;height:5px;border-radius:var(--r-pill);background:#1C1C1C;overflow:hidden;"><span style="height:100%;background:#2F7D5C;{{ fb.gradW }};"></span><span style="height:100%;background:#3B82C4;{{ fb.earlyW }};"></span></span>
             </span>
             <span style="font-family:var(--font-display);font-weight:700;font-size:18px;" class="cffb-num">${{ fb.bonus }}</span>
           </button>
@@ -513,12 +528,12 @@
           <span style="font:600 9px/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--fg-tertiary);">Based on current power ranking</span>
         </div>
         <div style="overflow-x:auto;">
-         <div style="min-width:620px;">
-          <div style="display:grid;grid-template-columns:48px 1fr 60px 70px 60px 68px;gap:10px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--border);font:600 9px/1 var(--font-body);letter-spacing:.13em;text-transform:uppercase;color:var(--fg-tertiary);">
-            <span>Rank</span><span>Team</span><span style="text-align:right;">Record</span><span style="text-align:right;">Top 25</span><span style="text-align:right;">Conf</span><span style="text-align:right;color:var(--gold);">Total</span>
+         <div style="min-width:0;">
+          <div class="pa-pay-grid" style="padding:12px 18px;border-bottom:1px solid var(--border);font:600 9px/1 var(--font-body);letter-spacing:.13em;text-transform:uppercase;color:var(--fg-tertiary);">
+            <span>Rank</span><span>Team</span><span class="pa-pay-hide" style="text-align:right;">Record</span><span class="pa-pay-hide" style="text-align:right;">Top 25</span><span class="pa-pay-hide" style="text-align:right;">Conf</span><span style="text-align:right;color:var(--gold);">Total</span>
           </div>
           <sc-for list="{{ payRows }}" as="pr" hint-placeholder-count="10">
-            <div style="display:grid;grid-template-columns:48px 1fr 60px 70px 60px 68px;gap:10px;align-items:center;padding:11px 18px;border-bottom:1px solid rgba(42,42,42,.55);" style-hover="background:var(--bg-surface-hover)">
+            <div class="pa-pay-grid" style="padding:11px 18px;border-bottom:1px solid rgba(42,42,42,.55);" style-hover="background:var(--bg-surface-hover)">
               <span style="font-family:var(--font-display);font-weight:700;font-size:16px;color:var(--fg-tertiary);" class="cffb-num">{{ pr.rankStr }}</span>
               <span style="display:flex;align-items:center;gap:10px;min-width:0;">
                 <sc-if value="{{ pr.pillHas }}" hint-placeholder-val="{{ false }}"><img src="{{ pr.pill }}" alt="{{ pr.abbr }}" style="height:24px;width:auto;max-width:92px;object-fit:contain;display:block;flex:none;"/></sc-if>
@@ -528,9 +543,9 @@
                   <sc-if value="{{ pr.confHas }}" hint-placeholder-val="{{ false }}"><span style="align-self:flex-start;font:700 8px/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;padding:3px 6px;border-radius:2px;{{ pr.confChipStyle }}">{{ pr.confLabel }} {{ pr.confAmtStr }}</span></sc-if>
                 </span>
               </span>
-              <span style="text-align:right;font-size:12px;color:var(--fg-secondary);" class="cffb-num">{{ pr.record }}</span>
-              <span style="text-align:right;font-family:var(--font-display);font-weight:700;font-size:16px;" class="cffb-num">{{ pr.placeStr }}</span>
-              <span style="text-align:right;font-size:12px;color:var(--fg-secondary);" class="cffb-num">{{ pr.confAmtStr }}</span>
+              <span class="cffb-num pa-pay-hide" style="text-align:right;font-size:12px;color:var(--fg-secondary);">{{ pr.record }}</span>
+              <span class="cffb-num pa-pay-hide" style="text-align:right;font-family:var(--font-display);font-weight:700;font-size:16px;">{{ pr.placeStr }}</span>
+              <span class="cffb-num pa-pay-hide" style="text-align:right;font-size:12px;color:var(--fg-secondary);">{{ pr.confAmtStr }}</span>
               <span style="text-align:right;font-family:var(--font-display);font-weight:700;font-size:18px;color:var(--gold);" class="cffb-num">{{ pr.totalStr }}</span>
             </div>
           </sc-for>
@@ -543,7 +558,7 @@
           <div style="font:700 var(--tx-2xs)/1 var(--font-body);letter-spacing:.18em;text-transform:uppercase;color:var(--fg-secondary);margin-bottom:10px;">Conference Awards</div>
           <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(42,42,42,.6);font-size:12px;color:var(--fg-secondary);"><span>Conference Champion</span><span style="font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--gold);" class="cffb-num">+${{ payConfChamp }}</span></div>
           <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:12px;color:var(--fg-secondary);"><span>Conference Semi-Finalist</span><span style="font-family:var(--font-display);font-weight:700;font-size:15px;color:#8FB4E8;" class="cffb-num">+${{ payConfSemi }}</span></div>
-          <div style="margin-top:10px;font-size:10px;line-height:1.5;color:var(--fg-tertiary);text-wrap:pretty;">Projected from current conference standings — #1 in each conference is the projected champion, #2 the runner-up. Final conference payouts are set by the actual conference championships.</div>
+          <div style="margin-top:10px;font-size:10px;line-height:1.5;color:var(--fg-tertiary);text-wrap:pretty;">Champion = winner of the Week 13 conference championship, runner-up (semi-finalist) = the loser. Conferences whose championship hasn't been played yet fall back to current conference standings (#1 / #2).</div>
         </div>
         <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px;">
           <div style="font:700 var(--tx-2xs)/1 var(--font-body);letter-spacing:.18em;text-transform:uppercase;color:var(--fg-secondary);margin-bottom:10px;">Top 25 Finish Payouts</div>
@@ -706,6 +721,11 @@ class Component extends DCLogic {
   buildDraft(N, R, D) {
     const PC = { QB: '#C9A227;color:#0A0A0A', RB: '#3B82C4;color:#F5F5F5', WR: '#7BA4C9;color:#0A0A0A', TE: '#8B6F1F;color:#F5F5F5' };
     const confLogos = { sec: 'sec', b1g: 'b1g', acc: 'acc', big12: 'big12', aac: 'aac', pac: 'pac12' };
+    // A copy is "declaring early" if it isn't a normal graduation. Per-copy reason
+    // comes from the feed's ownerReasons (falls back to the pick-level reason on an
+    // older feed that doesn't carry the per-owner breakdown).
+    const GRAD_GREEN = '#2F7D5C', EARLY_BLUE = '#3B82C4';
+    const isEarly = (reason) => reason === 'COULD_DECLARE' || reason === 'EARLY_DECLARE' || reason === 'RELEASING';
     const T = R.teams, confKey = this.state.dConf, rnd = this.state.dRound, focus = this.state.dFocus;
     const accent = (fr) => { const t = T[fr]; const c = t && D.conferences[t.conf]; return c ? c.accent : '#3A3A3A'; };
     const ownIn = (p) => (confKey === 'all' ? p.owners : p.owners.filter((o) => T[o] && T[o].conf === confKey));
@@ -728,13 +748,16 @@ class Component extends DCLogic {
       onSelect: () => this.setState({ dRound: r }),
     }));
     const shown = confPicks.filter((p) => rnd === 'all' || p.round === rnd);
-    const ownerVals = (o) => {
+    const ownerVals = (o, reason) => {
       // Round owner badge: prefer the square team icon (fills the circle cleanly),
       // then the pill, then the team-color + initials fallback. Mirrors the beeswarm.
       const t = T[o] || { name: o, color: '#2A2A2A', txt: '#F5F5F5' }, logo = t.squareLogo || t.logo || '';
+      const early = isEarly(reason);
       return {
-        key: t.abbr || o, name: t.name, logo: logo || '', hasLogo: !!logo, noLogo: !logo,
-        ringStyle: 'border-color:' + accent(o) + (focus && focus !== o ? ';opacity:.35' : focus === o ? ';box-shadow:0 0 0 2px var(--bg-surface),0 0 0 4px var(--gold);z-index:3' : ''),
+        key: t.abbr || o, name: t.name + (early ? ' · could declare early' : ' · graduating'),
+        logo: logo || '', hasLogo: !!logo, noLogo: !logo,
+        dotColor: 'background:' + (early ? EARLY_BLUE : GRAD_GREEN),
+        ringStyle: 'border-color:' + (t.color || accent(o)) + (focus && focus !== o ? ';opacity:.35' : focus === o ? ';box-shadow:0 0 0 2px var(--bg-surface),0 0 0 4px var(--gold);z-index:3' : ''),
         markStyle: logo ? 'background:#F5F5F5' : 'background:' + t.color + ';color:' + t.txt,
         onSelect: () => this.setState({ dFocus: focus === o ? null : o }),
       };
@@ -746,7 +769,7 @@ class Component extends DCLogic {
         copiesLine: own.length > 1 ? 'each \u00B7 ' + own.length + ' copies' : '1 copy',
         initials: p.player.split(' ').map((w) => w[0]).join('').slice(0, 2),
         photo: p.photo, hasPhoto: !!p.photo,
-        owners: own.map(ownerVals),
+        owners: own.map((o) => ownerVals(o, (p.ownerReasons || {})[o] || p.reason)),
         nflStyle: 'background:' + p.nflColor + ';color:' + p.nflTxt,
         posStyle: 'background:' + PC[p.pos],
         rowStyle: focus && !has ? 'opacity:.28' : has ? 'background:rgba(201,162,39,.07)' : '',
@@ -759,7 +782,7 @@ class Component extends DCLogic {
       dRounds.push({ label: 'Round ' + r, meta: inR.length + (inR.length === 1 ? ' player' : ' players') + ' · +$' + inR.reduce((a2, p) => a2 + p.bonus * ownIn(p).length, 0), picks: inR.map(pickVals) });
     }
     const by = {};
-    confPicks.forEach((p) => { ownIn(p).forEach((o) => { const b = by[o] || (by[o] = { key: o, bonus: 0, count: 0, r1: 0 }); b.bonus += p.bonus; b.count++; if (p.round === 1) b.r1++; }); });
+    confPicks.forEach((p) => { ownIn(p).forEach((o) => { const b = by[o] || (by[o] = { key: o, bonus: 0, count: 0, r1: 0, gradBonus: 0, earlyBonus: 0 }); b.bonus += p.bonus; b.count++; if (p.round === 1) b.r1++; if (isEarly((p.ownerReasons || {})[o] || p.reason)) b.earlyBonus += p.bonus; else b.gradBonus += p.bonus; }); });
     const board = Object.values(by).sort((a, b) => b.bonus - a.bonus || b.r1 - a.r1);
     const maxB = Math.max(1, ...board.map((b) => b.bonus));
     const dBoard = board.map((b, i) => {
@@ -770,6 +793,8 @@ class Component extends DCLogic {
         pillLogo: pill, pillHas: !!pill, pillNo: !pill,
         chipStyle: 'background:' + t.color + ';color:' + t.txt, confBar: 'background:' + accent(b.key),
         barW: 'width:' + (b.bonus / maxB * 100).toFixed(1) + '%',
+        gradW: 'width:' + (b.gradBonus / maxB * 100).toFixed(1) + '%',
+        earlyW: 'width:' + (b.earlyBonus / maxB * 100).toFixed(1) + '%',
         rowStyle: focus === b.key ? 'background:rgba(201,162,39,.08);box-shadow:inset 3px 0 0 var(--gold)' : focus ? 'opacity:.55' : '',
         onSelect: () => this.setState({ dFocus: focus === b.key ? null : b.key }),
       };
@@ -932,13 +957,21 @@ class Component extends DCLogic {
     const confOrder = (D && D.confOrder) || ['sec', 'b1g', 'acc', 'big12', 'aac', 'pac'];
     const confMeta = (c) => (D && D.conferences && D.conferences[c]) || {};
 
-    // Projected conference seeds (if the season ended today): within each
-    // conference #1 by conference record = champ, #2 = runner-up ("semi-finalist").
-    // Heuristic — the real bids come from Power Rankings / Scenario Builder.
+    // Conference awards: use the ACTUAL conference-championship result when it's
+    // been played (confResult set from the week-13 CCG game), and only fall back
+    // to a record-based projection for conferences whose CCG hasn't happened yet.
+    // Champion = CCG winner (+champ), runner-up = CCG loser (bylaws "semi-finalist").
     const award = {};
+    const ccgConfs = {};
+    (P.ccgConfs || []).forEach((c) => { ccgConfs[c] = true; });
+    P.teams.forEach((t) => {
+      if (t.confResult === 'champ') award[t.id] = { kind: 'champ', amt: P.confChamp };
+      else if (t.confResult === 'runnerup') award[t.id] = { kind: 'semi', amt: P.confSemi };
+    });
     const byConf = {};
     P.teams.forEach((t) => { (byConf[t.conf] = byConf[t.conf] || []).push(t); });
     Object.keys(byConf).forEach((c) => {
+      if (ccgConfs[c]) return;   // real CCG result already applied for this conference
       const seeds = byConf[c].slice().sort((a, b) =>
         (b.cW - a.cW) || ((b.cW - b.cL) - (a.cW - a.cL)) || (a.rank - b.rank));
       if (seeds[0]) award[seeds[0].id] = { kind: 'champ', amt: P.confChamp };

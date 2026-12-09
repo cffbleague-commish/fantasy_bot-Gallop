@@ -1409,12 +1409,16 @@ function populateScheduleResults(year, throughWeek, cumulativeWeek = null) {
         const teamRank = rankMap[franchiseId] || 100;
         matchupAvgRank = (teamRank + opponentRank) / 2;
 
-        // Check if this is the Gameday matchup
-        const matchupKey = [franchiseId, d.opponentId].sort().join("-");
-        isCollegeGameday = (matchupKey === gamedayMatchupKey);
+        // College Gameday / Game of the Week are regular-season-only concepts.
+        // Do not flag them for postseason weeks (week > regularSeasonWeeks).
+        if (week <= regularSeasonWeeks) {
+          // Check if this is the Gameday matchup
+          const matchupKey = [franchiseId, d.opponentId].sort().join("-");
+          isCollegeGameday = (matchupKey === gamedayMatchupKey);
 
-        // Game of the Week if avg rank <= 15
-        isGameOfTheWeek = matchupAvgRank <= 15;
+          // Game of the Week if avg rank <= 15
+          isGameOfTheWeek = matchupAvgRank <= 15;
+        }
       }
 
       // Check if this is a confirmed rivalry game

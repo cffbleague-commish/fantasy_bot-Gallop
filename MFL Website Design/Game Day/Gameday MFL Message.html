@@ -109,6 +109,13 @@
 /* as-of note */
 #cffb-gd .gd-asof{padding:0 28px 18px;font-size:11px;color:var(--fg3);letter-spacing:.04em}
 #cffb-gd .gd-asof:empty{display:none}
+/* postseason / complete notice */
+#cffb-gd .gd-note{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:44px 28px;background:var(--s1);border-top:3px solid var(--or)}
+#cffb-gd .gd-note .gd-eyebrow{color:var(--or)}
+#cffb-gd .gd-note h3{margin:0;font:900 clamp(26px,4vw,40px)/.95 'Saira Condensed',sans-serif;color:var(--fg);text-wrap:balance}
+#cffb-gd .gd-note p{margin:0;max-width:46ch;font-size:14px;line-height:1.5;color:var(--fg2)}
+#cffb-gd .gd-note p b{color:var(--gold-l);font-weight:600}
+#cffb-gd .gd-note .gd-asof{padding:6px 0 0}
 /* open-state choreography */
 #cffb-gd.is-open .gd-side.a{animation:gdWipeL .55s .1s cubic-bezier(.2,.8,.2,1) both}
 #cffb-gd.is-open .gd-side.b{animation:gdWipeR .55s .1s cubic-bezier(.2,.8,.2,1) both}
@@ -216,6 +223,8 @@
 (function(){
 /* ===== PREVIEW SAMPLE ===== (used only when no live loader is present, e.g. this
    standalone file. In the built MFL fragment, gd-data-live.js supplies real data.) */
+/* To preview the postseason "season complete" notice in this standalone file,
+   set GD_SAMPLE.phase = 'post' (gdRender branches to gdRenderComplete). */
 var GD_SAMPLE = {
   week: 5,
   date: 'Sat · Oct 3',
@@ -237,9 +246,44 @@ var GD_SAMPLE = {
   ]
 };
 /* ======================= */
+var fmtAsOf = function(v){ try { var dt = new Date(v); if (isNaN(dt.getTime())) return ''; return dt.toLocaleString(undefined, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }); } catch(e){ return ''; } };
+/* Postseason / empty-slate state: the regular-season GameDay "choices" are gone
+   (nobody flags CCG / playoff / bowl games as gameday). Show a static complete
+   notice, keeping the GameDay branding — never a stale or fake slate. This also
+   guards the empty-games case so gdRender can't throw into the preview sample. */
+function gdRenderComplete(GD){
+  var root = document.getElementById('cffb-gd'); if (!root) return;
+  var $ = function(k){ return root.querySelector('[data-gd="'+k+'"]'); };
+  root.classList.add('is-complete');
+  if (GD.logo) { $('logo').src = GD.logo; } else { $('logo').style.display = 'none'; }
+  $('week').textContent = GD.week || '';
+  $('eyebrow').textContent = 'COLLEGE GAMEDAY · POSTSEASON';
+  $('tease').innerHTML = '<span>The Regular Season Is Complete</span>';
+  $('teaseSub').textContent = 'GameDay featured matchups return next season.';
+  // Replace the whole panel body (hero / rivalry / stats / slate) with one card.
+  var body = root.querySelector('.gd-body');
+  if (body) body.innerHTML =
+    '<div class="gd-note">' +
+      '<div class="gd-eyebrow">POSTSEASON</div>' +
+      '<h3 class="gd-disp">The regular season is in the books</h3>' +
+      '<p>The bracket is set — head to the <b>Playoff Bracket</b> and <b>Scenario Builder</b> for what’s next. College GameDay returns next fall.</p>' +
+      (GD.updatedAt ? '<div class="gd-asof">As of ' + fmtAsOf(GD.updatedAt) + '</div>' : '') +
+    '</div>';
+  // Keep the expand/collapse control live so it isn't a dead button.
+  var bar = root.querySelector('.gd-bar');
+  var togLabel = $('togLabel');
+  function toggle(){
+    var open = !root.classList.contains('is-open');
+    root.classList.toggle('is-open', open); bar.setAttribute('aria-expanded', open);
+    if (togLabel) togLabel.textContent = open ? 'COLLAPSE' : 'EXPAND';
+  }
+  bar.addEventListener('click', toggle);
+  bar.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+}
 function gdRender(GD){
 var root = document.getElementById('cffb-gd'); if (!root) return;
 var $ = function(k){ return root.querySelector('[data-gd="'+k+'"]'); };
+if (GD.phase === 'post' || !GD.games || !GD.games.length) { gdRenderComplete(GD); return; }
 var T = GD.teams, main = GD.games.filter(function(g){return g.featured;})[0] || GD.games[0];
 var A = T[main.a], B = T[main.b];
 function logo(t, big){ return t.logo ? '<img src="'+t.logo+'" alt="'+t.name+'">' : '<div class="gd-chip" style="background:'+t.color+';color:'+t.txt+'">'+t.name.split(' ').map(function(w){return w[0];}).join('').slice(0,3)+'</div>'; }
@@ -259,7 +303,6 @@ $('tease').innerHTML = '<span>'+rk(main.ra)+full(A)+'</span><i>VS</i><span>'+rk(
 $('teaseSub').textContent = rec(main.sa) + ' vs ' + rec(main.sb) + (GD.games.length > 1 ? ' \u00B7 ' + GD.games.length + ' GameDay games this week' : '');
 $('thruWeek').textContent = 'THROUGH WEEK ' + (GD.week - 1);
 $('slateCount').textContent = 'WEEK ' + GD.week + ' \u00B7 ' + GD.games.length + (GD.games.length === 1 ? ' GAME' : ' GAMES');
-var fmtAsOf = function(v){ try { var dt = new Date(v); if (isNaN(dt.getTime())) return ''; return dt.toLocaleString(undefined, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }); } catch(e){ return ''; } };
 if ($('asof')) $('asof').textContent = GD.updatedAt ? ('As of ' + fmtAsOf(GD.updatedAt)) : '';
 root.style.setProperty('--ca', A.color); root.style.setProperty('--cb', B.color);
 $('hero').innerHTML =

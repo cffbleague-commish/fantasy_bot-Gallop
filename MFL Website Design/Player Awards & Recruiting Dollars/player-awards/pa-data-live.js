@@ -167,6 +167,7 @@
         round: p.round, order: p.order,
         playerId: p.playerId || "", photo: photoUrl(p.playerId),
         owners: p.owners || [],
+        ownerReasons: p.ownerReasons || {},   // per-copy reason (GRADUATING vs COULD_DECLARE…)
         nfl: r.label, nflColor: r.color, nflTxt: r.txt
       };
     });
@@ -194,21 +195,41 @@
   };
 
   // Reshape the Power Rankings payload into the standings the Payouts tab needs.
-  // The component's buildPayouts() does the rank->$ join and projected conf seeds.
+  // The component's buildPayouts() does the rank->$ join and conf-award assignment.
   function reshapePayouts(feed) {
+    var season = Number(feed.season) || 0;
+    // Conference Championship week = regular-season weeks + 1 (13 for 2024+,
+    // 14 for 2021-23). The CCG is the week-ccgWeek game flagged conf:true; the
+    // winner is that conference's champion, the loser the runner-up. Derived from
+    // the PR payload exactly like Projections/sb-data-live.js (no server field).
+    var ccgWeek = (season <= 2023 ? 13 : 12) + 1;
+    var ccgByConf = {};   // normalized conf -> { champ: fid, runnerup: fid }
+    (feed.teams || []).forEach(function (t) {
+      var c = PR_CONF[t.conf] || t.conf;
+      if (ccgByConf[c]) return;   // first week-ccgWeek conf game claims the conference
+      var g = (t.games || []).filter(function (x) { return x.week === ccgWeek && x.conf; })[0];
+      if (!g) return;
+      var win = (g.result === "W") || (g.win === true) || (Number(g.my) > Number(g.ov));
+      ccgByConf[c] = win ? { champ: t.id, runnerup: g.opp } : { champ: g.opp, runnerup: t.id };
+    });
+
     window.CFFB_PAYOUTS = {
-      season: Number(feed.season) || "",
+      season: season || "",
       week: feed.weeksPlayed || "",
       status: feed.status || "PROJECTED",
       maxPot: MAX_POT, confChamp: CONF_CHAMP, confSemi: CONF_SEMI, top25: TOP25,
+      ccgConfs: Object.keys(ccgByConf),   // conferences whose CCG has been played
       teams: (feed.teams || []).map(function (t) {
+        var c = PR_CONF[t.conf] || t.conf;
+        var r = ccgByConf[c] || {};
         return {
           id: t.id, abbr: t.abbr, name: t.name, owner: t.owner || "",
-          conf: PR_CONF[t.conf] || t.conf,
+          conf: c,
           color: t.bg || "#2A2A2A", txt: t.fg || "#F5F5F5", pill: imgurDirect(t.pill),
           rank: Number(t.rank) || 999,
           W: Number(t.W) || 0, L: Number(t.L) || 0,
-          cW: Number(t.cW) || 0, cL: Number(t.cL) || 0
+          cW: Number(t.cW) || 0, cL: Number(t.cL) || 0,
+          confResult: r.champ === t.id ? "champ" : (r.runnerup === t.id ? "runnerup" : null)
         };
       })
     };

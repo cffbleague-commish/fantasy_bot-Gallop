@@ -57,6 +57,35 @@
     var byId = {};
     teams.forEach(function (t) { byId[String(t.id)] = t; });
 
+    // ── Postseason detection ─────────────────────────────────────────────────
+    // GameDay's curated "choices" are a regular-season concept: the sheet flags
+    // marquee games `gameday:true` only during weeks 1-regWeeks. Once the regular
+    // season is fully played the league moves into conference championships
+    // (week ccgWeek) and then playoffs/bowls (ccgWeek+1…), where NOTHING is
+    // gameday-flagged — so there is no slate to preview. Mirror the canonical
+    // phase derivation in Projections/sb-data-live.js: the regular season is 12
+    // weeks from 2024 on (13 in 2021-2023); the next week is the CCG.
+    var season   = num(d && d.season);
+    var regWeeks = (season && season <= 2023) ? 13 : 12;
+    var ccgWeek  = regWeeks + 1;
+    var rawWeeksPlayed = num(d && d.weeksPlayed);
+    // Any FINAL game past CCG week means playoffs/bowls are already underway.
+    var hadPostGame = teams.some(function (t) {
+      return (t.games || []).some(function (g) { return num(g.week) > ccgWeek; });
+    });
+    // Postseason starts the moment the regular season is fully played — we'd be
+    // "entering" the CCG week, where no games are gameday-flagged. Short-circuit
+    // to a minimal model; the design renders a static "season complete" notice
+    // (keeping the GameDay branding) instead of a stale or broken slate.
+    if (rawWeeksPlayed >= regWeeks || hadPostGame) {
+      return {
+        phase: 'post',
+        week: ccgWeek,                              // the postseason week the bar shows
+        logo: GAMEDAY_LOGO,
+        updatedAt: (d && d.updatedAt) || null
+      };
+    }
+
     // GameDay previews the week we are GOING INTO, not the one just finished.
     // weeksPlayed is the last FULLY-completed week (detectLatestCompletedWeek in
     // PowerRankingsWebApp.gs — the same "entering the week" convention Power
