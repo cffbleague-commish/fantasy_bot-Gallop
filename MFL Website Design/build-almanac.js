@@ -1,0 +1,235 @@
+#!/usr/bin/env node
+// build-almanac.js
+// Bundles the "League Almanac" into a single self-contained HTML fragment for an
+// MFL home-page message.
+//
+// The source (apps_script_almanac/League Almanac - League Almanac.html) is a
+// custom "bundler" export, but the app itself is a DesignSync component (DCLogic
+// + <x-dc>) on the SAME React-based dc-runtime the other CFFB widgets use. This
+// build lifts the component out of the bundler export and feeds it LIVE data:
+//   - inlines the dc-runtime (the bundler resource referenced by <script src=UUID>)
+//   - inlines the design-system + component CSS (bare resets stripped)
+//   - inlines the <x-dc> markup + the <script type="text/x-dc"> logic
+//   - replaces the three baked data <script src=UUID> blocks with the live
+//     adapter (almanac-data-live.js -> ?feed=almanac)
+//   - DROPS the ~1.8 MB PNG splash and the one bundled woff2 (plain Google-Fonts
+//     @font-face rules remain and load normally in MFL), and drops the baked data,
+//     so the fragment is well under MFL's 768 KB limit.
+//
+// Usage:  node build-almanac.js   (or: npm run build:almanac)
+
+'use strict';
+
+const fs   = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+
+const DIR      = __dirname;
+const SRC_HTML = path.join(DIR, '..', 'apps_script_almanac', 'League Almanac - League Almanac.html');
+const DATA_LIVE_PATH = path.join(DIR, '..', 'apps_script_almanac', 'almanac-data-live.js');
+const OUT_PATH = path.join(DIR, 'home-message-almanac.html');
+
+// The Almanac is served by its OWN standalone Apps Script deployment (bound to
+// the separate Almanac sheet), so it has its own /exec URL — NOT the shared one
+// the other widgets use. Set AL_WEBAPP_URL, or paste the deployment URL below.
+const ALMANAC_EXEC_URL = 'REPLACE_WITH_ALMANAC_EXEC_URL';
+const WEBAPP_URL = process.env.AL_WEBAPP_URL || ALMANAC_EXEC_URL;
+if (WEBAPP_URL === ALMANAC_EXEC_URL) {
+  console.warn('warn: using placeholder feed URL. Set AL_WEBAPP_URL=<almanac /exec URL> or edit');
+  console.warn('      ALMANAC_EXEC_URL in build-almanac.js, then rebuild — otherwise the live feed 404s.');
+}
+
+function read(p) { return fs.readFileSync(p, 'utf-8'); }
+
+// ---------------------------------------------------------------------------
+// Pull the bundler sections out of the export.
+// ---------------------------------------------------------------------------
+
+const html = read(SRC_HTML);
+
+function section(type) {
+  const re = new RegExp('<script type="__bundler/' + type + '"[^>]*>([\\s\\S]*?)</script>');
+  const m = html.match(re);
+  if (!m) { console.error('ERROR: bundler section not found: ' + type); process.exit(1); }
+  return m[1].trim();
+}
+
+const manifest = JSON.parse(section('manifest'));
+const template = JSON.parse(section('template'));
+
+// Decode a manifest resource to a Buffer (base64, gunzipped when gzip-wrapped).
+function decodeResourceBuffer(entry) {
+  const raw = entry && entry.data;
+  if (typeof raw !== 'string') return Buffer.alloc(0);
+  let buf = Buffer.from(raw, 'base64');
+  if (buf[0] === 0x1f && buf[1] === 0x8b) { try { buf = zlib.gunzipSync(buf); } catch (e) { /* not gzip */ } }
+  return buf;
+}
+function decodeResource(entry) { return decodeResourceBuffer(entry).toString('utf-8'); }
+
+// The dc-runtime is the one text/javascript resource that drives <x-dc>.
+let runtime = null;
+Object.keys(manifest).forEach((k) => {
+  const entry = manifest[k];
+  if (!entry || !/javascript/.test(entry.mime || '')) return;
+  const js = decodeResource(entry);
+  if (js.indexOf('querySelector("x-dc")') >= 0 || js.indexOf("querySelector('x-dc')") >= 0) {
+    runtime = js;
+  }
+});
+if (!runtime) { console.error('ERROR: dc-runtime resource (querySelector("x-dc")) not found in manifest'); process.exit(1); }
+
+// The runtime injects FULL_PAGE_CSS (html,body{...}) only when no $preview is
+// present; the component keeps $preview so it is skipped. Neutralize anyway.
+runtime = runtime.replace('html,body{height:100%;margin:0}', '');
+
+// ---------------------------------------------------------------------------
+// Extract CSS, the <x-dc> markup and the DCLogic from the template.
+// ---------------------------------------------------------------------------
+
+// All <style ...>...</style> blocks (design-system vars + component CSS + keyframes).
+let css = (template.match(/<style[^>]*>[\s\S]*?<\/style>/g) || [])
+  .map((block) => block.replace(/^<style[^>]*>/, '').replace(/<\/style>$/, ''))
+  .join('\n');
+
+// Drop the single bundled-font @font-face (it points at a manifest UUID we don't
+// inline). The remaining @font-face rules use Google-Fonts URLs and load fine.
+css = css.replace(/@font-face\s*\{[^}]*url\(["']?[0-9a-f]{8}-[0-9a-f-]+["']?\)[^}]*\}/gi, '');
+
+const xdcMatch = template.match(/<x-dc>[\s\S]*?<\/x-dc>/);
+if (!xdcMatch) { console.error('ERROR: <x-dc> block not found in template'); process.exit(1); }
+const xdc = xdcMatch[0];
+
+const dcScriptMatch = template.match(/<script\s+type="text\/x-dc"[\s\S]*?<\/script>/);
+if (!dcScriptMatch) { console.error('ERROR: <script type="text/x-dc"> block not found in template'); process.exit(1); }
+const dcScript = dcScriptMatch[0];
+
+// ---------------------------------------------------------------------------
+// Live data adapter (replaces the baked data <script src=UUID> blocks).
+// ---------------------------------------------------------------------------
+
+const dataLive = read(DATA_LIVE_PATH).replace(/__WEBAPP_URL__/g, WEBAPP_URL);
+
+// ---------------------------------------------------------------------------
+// Strip the global reset from the design-system CSS so it can't leak onto MFL
+// chrome (identical treatment to the other CFFB builds).
+// ---------------------------------------------------------------------------
+
+const safeCss = css
+  .replace(/\*\s*,\s*\*::before\s*,\s*\*::after\s*\{[^}]*\}/g, '')
+  .replace(/\bhtml\s*,\s*body\s*\{[^}]*\}/g, '')
+  .replace(/(^|\n)\s*body\s*\{[^}]*\}/g, '$1')
+  .replace(/(^|\n)\s*a\s*\{[^}]*\}/g, '$1')
+  .replace(/(^|\n)\s*a:hover\s*\{[^}]*\}/g, '$1');
+
+const extraCss = '.cffb-boot{padding:40px;text-align:center;color:var(--fg-secondary,#9A9A96);font-family:var(--font-body,sans-serif)}';
+
+// ---------------------------------------------------------------------------
+// Executable boot. Mirrors build-player-awards.js: guarded IIFE, shares one React
+// runtime across CFFB widgets via window.__cffbReactPromise, then runs the inlined
+// dc-runtime (which finds our <x-dc> and mounts it). The live adapter kicks off
+// the feed fetch; the component polls for the globals and re-renders.
+// ---------------------------------------------------------------------------
+
+const bootScript = [
+  '(function () {',
+  '  if (window.__cffbAlmanacBooted) return;',
+  '  window.__cffbAlmanacBooted = true;',
+  '  window.__resources = true;',   // skip the runtime's self re-fetch of location.href
+  '  function __almData() {',
+  dataLive,
+  '  }',
+  '  function __almRuntime() {',
+  runtime,
+  '  }',
+  '  try { __almData(); } catch (e) { console.error("[CFFB Almanac] data adapter error:", e); }',
+  '  var RV = "18.3.1";',
+  '  function ready() { return window.React && window.ReactDOM && window.ReactDOM.createRoot; }',
+  '  if (ready()) { __almRuntime(); return; }',
+  '  window.__cffbReactPromise = window.__cffbReactPromise || new Promise(function (resolve) {',
+  '    function load(src, cb) { var s = document.createElement("script"); s.src = src; s.crossOrigin = "anonymous"; s.onload = cb; s.onerror = cb; document.head.appendChild(s); }',
+  '    load("https://unpkg.com/react@" + RV + "/umd/react.production.min.js", function () {',
+  '      load("https://unpkg.com/react-dom@" + RV + "/umd/react-dom.production.min.js", resolve);',
+  '    });',
+  '  });',
+  '  window.__cffbReactPromise.then(__almRuntime);',
+  '})();'
+].join('\n');
+
+// ---------------------------------------------------------------------------
+// Assemble fragment (no <html>/<head>/<body> — embedded in MFL's own page).
+// The static <x-dc> + dc-script must precede the boot so querySelector finds them.
+// ---------------------------------------------------------------------------
+
+let out = [
+  '<style>',
+  safeCss,
+  extraCss,
+  '</style>',
+  xdc,
+  dcScript,
+  '<script>',
+  bootScript,
+  '</script>'
+].join('\n');
+
+// Strip HTML comments (saves bytes; also removes any tag names hiding in comments
+// before the banned-tag check).
+out = out.replace(/<!--[\s\S]*?-->\s*/g, '');
+
+// ---------------------------------------------------------------------------
+// Hero banner: the component's .alm-hero-bg references a bundler PNG (~1.3 MB,
+// 1400x800) by UUID. Recompress it to a JPEG data URI so the hero renders
+// without blowing the 768 KB limit; if sharp is unavailable, drop the image
+// (hero keeps its background color — no broken ref). Mirrors build-player-awards.
+// ---------------------------------------------------------------------------
+
+main().catch((e) => { console.error(e); process.exit(1); });
+
+async function main() {
+  const uuidRe = /url\((["']?)([0-9a-f]{8}-[0-9a-f-]+)\1\)/g;
+  const refs = [];
+  let m;
+  while ((m = uuidRe.exec(out)) !== null) refs.push(m[2]);
+
+  for (const uuid of Array.from(new Set(refs))) {
+    const entry = manifest[uuid];
+    let replacement = 'none'; // drop the image if we can't process it
+    if (entry && /image\//.test(entry.mime || '')) {
+      const buf = decodeResourceBuffer(entry);
+      let uri = null;
+      try {
+        const sharp = require('sharp');
+        const jpeg = await sharp(buf).resize({ width: 1400, withoutEnlargement: true }).jpeg({ quality: 72, mozjpeg: true }).toBuffer();
+        uri = 'data:image/jpeg;base64,' + jpeg.toString('base64');
+        console.log('  hero ' + uuid.slice(0, 8) + ' -> ' + (jpeg.length / 1024).toFixed(0) + ' KB (from ' + (buf.length / 1024).toFixed(0) + ' KB)');
+      } catch (e) {
+        console.warn('  warn: sharp unavailable (' + e.message + ') — hero image dropped, keeps its background color.');
+      }
+      if (uri) replacement = 'url(' + uri + ')';
+    }
+    out = out.split('url("' + uuid + '")').join(replacement)
+             .split("url('" + uuid + "')").join(replacement)
+             .split('url(' + uuid + ')').join(replacement);
+  }
+
+  // Sanity check: never ship a tag MFL rejects.
+  const banned = /<\/?(?:html|head|body|textarea)\b[^>]*>/i;
+  if (banned.test(out)) {
+    const b = out.match(banned)[0];
+    const idx = out.search(banned);
+    console.error('ERROR: output contains a banned MFL tag: ' + b);
+    console.error('       …' + out.slice(Math.max(0, idx - 60), idx + 60).replace(/\n/g, ' ') + '…');
+    process.exit(1);
+  }
+
+  fs.writeFileSync(OUT_PATH, out, 'utf-8');
+
+  const bytes = Buffer.byteLength(out, 'utf-8');
+  console.log('home-message-almanac.html generated.');
+  console.log('  Path: ' + OUT_PATH);
+  console.log('  Feed: ' + WEBAPP_URL + '?feed=almanac');
+  console.log('  Runtime inlined: ' + (runtime.length / 1024).toFixed(0) + ' KB');
+  console.log('  Size: ' + bytes + ' bytes (' + (bytes / 1024).toFixed(1) + ' KB) — MFL limit is 768 KB');
+  if (bytes > 768 * 1024) console.warn('  ⚠ OVER the 768 KB MFL limit — lower the hero JPEG quality or resize smaller.');
+}

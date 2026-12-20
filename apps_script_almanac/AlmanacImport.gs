@@ -1,0 +1,383 @@
+/**
+ * LEAGUE ALMANAC — IMPORTERS (standalone project, bound to the Almanac sheet)
+ *
+ * Writes the Almanac_* store tabs in THIS workbook from two sources:
+ *
+ *   importSeasonFromWorkbook(year)  — reads the MAIN league workbook's structured
+ *     tabs (ScheduleResults, ConferenceStandings, Awards, TheoreticalDraft,
+ *     RecruitingDollars) by ID. importCurrentSeason() does the latest year;
+ *     importAllWorkbookSeasons() does every year present.
+ *
+ *   importLegacySeason(year, sourceSpreadsheetId)  — reads standings + bonus from
+ *     an OLD standalone per-season Google Sheet (LEGACY_PROFILES era maps).
+ *     Honors/Draft/Games for those years still come from the MAIN workbook via
+ *     importSeasonFromWorkbook (old sheets never stored winners/picks/game-level).
+ *
+ * SETUP: run setAlmanacMainSheetId("<MAIN_WORKBOOK_ID>") once (AlmanacConfig.gs).
+ * Every fact row carries Source ("CURRENT" | "LEGACY:<year>"); imports are
+ * idempotent (a re-import deletes that year+source slice first).
+ */
+
+const ALM_HEADERS = {
+  "Almanac_Seasons":   ["Year", "FID", "School", "Abbr", "Conference", "Coach", "Wins", "Losses",
+                        "ConfWins", "ConfLosses", "PF", "PA", "FinalRank", "Result", "TitleScore",
+                        "TitleOppFID", "Source", "UpdatedAt"],
+  "Almanac_Honors":    ["Year", "Award", "Conference", "Player", "Position", "FID", "School", "Detail", "Source"],
+  "Almanac_Draft":     ["Year", "Round", "Pick", "Player", "Position", "FID", "School", "NFLTeam", "Source"],
+  "Almanac_Bonus":     ["Year", "FID", "School", "WinsRD", "RivalryRD", "GameDayRD", "SchedulingRD",
+                        "AwardsRD", "DraftCapRD", "PostseasonRD", "TotalRecRD", "DivPayout",
+                        "ConfPayout", "RankPayout", "TotalPayout", "Source"],
+  "Almanac_Rivalries": ["TeamA_FID", "TeamA", "TeamB_FID", "TeamB", "RivalryName"],
+  "Almanac_Games":     ["Year", "Week", "WinnerFID", "Winner", "WinnerScore", "LoserFID", "Loser",
+                        "LoserScore", "Tags", "Source"],
+  "Almanac_Index":     ["Year", "Source", "Teams", "Games", "Champion", "Honors", "Draft", "Bonus", "LastImported"]
+};
+
+// ============================================================================
+// TAB SETUP
+// ============================================================================
+
+function ensureAlmanacTabs() {
+  const ss = almSS();
+  Object.keys(ALM_HEADERS).forEach(function (name) {
+    let sheet = ss.getSheetByName(name);
+    if (!sheet) sheet = ss.insertSheet(name);
+    const headers = ALM_HEADERS[name];
+    const have = sheet.getLastColumn() ? sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String) : [];
+    if (have.join("|") !== headers.join("|")) {
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+      sheet.setFrozenRows(1);
+    }
+  });
+  Logger.log("Almanac tabs ready: " + Object.keys(ALM_HEADERS).join(", "));
+}
+
+// ============================================================================
+// PUBLIC ENTRY POINTS
+// ============================================================================
+
+/** Carry over the most recent season found in the MAIN workbook. */
+function importCurrentSeason() {
+  ensureAlmanacTabs();
+  const year = almDetectLatestYearInMain("ScheduleResults") ||
+               almDetectLatestYearInMain(ALM_CONFIG.mainSheets.awards);
+  if (!year) throw new Error("Could not detect a latest year in the main workbook.");
+  importSeasonFromWorkbook(year);
+  rebuildAlmanacIndex();
+  clearAlmanacCache();
+  Logger.log("Imported current season " + year + ".");
+}
+
+/** (Re)build every season the MAIN workbook's multi-year tabs contain. */
+function importAllWorkbookSeasons() {
+  ensureAlmanacTabs();
+  const years = almYearsInMain("ScheduleResults")
+    .concat(almYearsInMain(ALM_CONFIG.mainSheets.awards))
+    .concat(almYearsInMain(ALM_CONFIG.mainSheets.theoreticalDraft));
+  const uniq = Array.from(new Set(years)).filter(Boolean).sort();
+  uniq.forEach(function (y) { importSeasonFromWorkbook(y); });
+  rebuildAlmanacIndex();
+  clearAlmanacCache();
+  Logger.log("Imported workbook seasons: " + uniq.join(", "));
+}
+
+// ============================================================================
+// WORKBOOK IMPORTER (reads MAIN workbook by ID)
+// ============================================================================
+
+function importSeasonFromWorkbook(year) {
+  year = Number(year);
+  const franchises = almReadFranchiseLookup();
+  const abbrName = function (fid) {
+    const m = franchises[fid] || {};
+    return { abbr: m.abbr || fid, name: m.name || fid, conf: m.conf || "", owner: m.owner || "" };
+  };
+  const regWeeks = ALM_CONFIG.getRegularSeasonWeeks(year);
+
+  // ---- Games + overall record from ScheduleResults ----
+  const sr = almReadMainTab("ScheduleResults");
+  const gameRows = [], standAgg = {};
+  sr.rows.forEach(function (row) {
+    const g = almCell(row, sr.idx);
+    if (Number(g(["Year"])) !== year) return;
+    const fid = almNormalizeId(g(["FranchiseID"]));
+    const opp = almNormalizeId(g(["OpponentID"]));
+    const res = String(g(["GameResult"]) || "").trim().toUpperCase();
+    const week = Number(g(["Week"]));
+    const my = almNumOrZero(g(["TeamScore"])), ov = almNumOrZero(g(["OpponentScore"]));
+    const hasScore = my > 0 || ov > 0;
+    if (!fid) return;
+    if ((res === "W" || res === "L" || res === "T") && hasScore && opp) {
+      const a = standAgg[fid] || (standAgg[fid] = { W: 0, L: 0, PF: 0, PA: 0 });
+      if (res === "W") a.W++; else if (res === "L") a.L++;
+      a.PF += my; a.PA += ov;
+    }
+    if (res === "W" && hasScore && opp) {
+      const ownRank = almNumOrZero(g(["SeasonRank"])), oppRank = almNumOrZero(g(["OpponentRank"]));
+      const tags = [];
+      if (ownRank > 0 && ownRank <= 25 && oppRank > 0 && oppRank <= 25) tags.push("T25");
+      if (almBool(g(["IsGameOfTheWeek"]))) tags.push("GD");
+      gameRows.push([year, week, fid, abbrName(fid).abbr, almRound1(my), opp, abbrName(opp).abbr, almRound1(ov), tags.join(","), "CURRENT"]);
+    }
+  });
+
+  // ---- Conference record + national rank from ConferenceStandings ----
+  const cs = almReadMainTab(ALM_CONFIG.mainSheets.conferenceStandings);
+  const confRec = {}, csLatestWeek = {};
+  cs.rows.forEach(function (row) {
+    const g = almCell(row, cs.idx);
+    if (Number(g(["Year"])) !== year) return;
+    const fid = almNormalizeId(g(["FranchiseID"]));
+    const wk = almNumOrZero(g(["AsOfWeek"]));
+    if (!fid) return;
+    if (csLatestWeek[fid] == null || wk >= csLatestWeek[fid]) {
+      csLatestWeek[fid] = wk;
+      confRec[fid] = {
+        cw: almNumOrZero(g(["ConfWins"])), cl: almNumOrZero(g(["ConfLosses"])),
+        rank: almNumOrZero(g(["NationalRank"])), conf: String(g(["Conference"]) || ""), name: String(g(["TeamName"]) || "")
+      };
+    }
+  });
+
+  // ---- Playoff results -> Result / TitleScore ----
+  const result = {};
+  const playoffGames = gameRows.filter(function (r) { return Number(r[1]) > regWeeks; });
+  playoffGames.forEach(function (r) {
+    if (!result[r[2]]) result[r[2]] = { result: "PLAYOFF" };
+    if (!result[r[5]]) result[r[5]] = { result: "PLAYOFF" };
+  });
+  if (playoffGames.length) {
+    const finalWeek = playoffGames.reduce(function (m, r) { return Math.max(m, Number(r[1])); }, 0);
+    const finals = playoffGames.filter(function (r) { return Number(r[1]) === finalWeek; });
+    const titleGame = finals.length ? finals[finals.length - 1] : null;
+    if (titleGame) {
+      result[titleGame[2]] = { result: "CHAMP", titleScore: almRound1(titleGame[4]) + " — " + almRound1(titleGame[7]), titleOpp: titleGame[5] };
+      result[titleGame[5]] = { result: "RUNNERUP", titleOpp: titleGame[2] };
+    }
+  }
+
+  // ---- Almanac_Seasons rows ----
+  const seasonRows = [], now = new Date();
+  const fids = Object.keys(standAgg).concat(Object.keys(confRec)).filter(function (v, i, arr) { return arr.indexOf(v) === i; });
+  fids.forEach(function (fid) {
+    const a = standAgg[fid] || { W: 0, L: 0, PF: 0, PA: 0 }, c = confRec[fid] || {}, meta = abbrName(fid), r = result[fid] || {};
+    seasonRows.push([year, fid, c.name || meta.name, meta.abbr, c.conf || meta.conf, meta.owner,
+      a.W, a.L, c.cw || 0, c.cl || 0, almRound1(a.PF), almRound1(a.PA), c.rank || 0,
+      r.result || "—", r.titleScore || "", r.titleOpp || "", "CURRENT", now]);
+  });
+
+  // ---- Honors (Awards tab) ----
+  const aw = almReadMainTab(ALM_CONFIG.mainSheets.awards);
+  const honorRows = [];
+  aw.rows.forEach(function (row) {
+    const g = almCell(row, aw.idx);
+    if (Number(g(["Year"])) !== year) return;
+    const fid = almNormalizeId(g(["FranchiseID"])), meta = abbrName(fid);
+    honorRows.push([year, String(g(["AwardType"]) || ""), String(g(["Conference"]) || ""), String(g(["PlayerName"]) || ""),
+      String(g(["Position"]) || ""), fid, meta.name, String(g(["StarterPoints"]) || ""), "CURRENT"]);
+  });
+
+  // ---- Draft (TheoreticalDraft tab) ----
+  const td = almReadMainTab(ALM_CONFIG.mainSheets.theoreticalDraft);
+  const draftRows = [];
+  td.rows.forEach(function (row) {
+    const g = almCell(row, td.idx);
+    if (Number(g(["Year"])) !== year) return;
+    const round = almNumOrZero(g(["DraftRound"]));
+    if (!round) return;
+    const fid = almNormalizeId(g(["FranchiseID"])), meta = abbrName(fid);
+    draftRows.push([year, round, 0, String(g(["PlayerName"]) || ""), String(g(["Position"]) || ""), fid, meta.name, "", "CURRENT"]);
+  });
+
+  // ---- Bonus (RecruitingDollars tab) ----
+  const rd = almReadMainTab(ALM_CONFIG.mainSheets.recruitingDollars);
+  const bonusRows = [];
+  rd.rows.forEach(function (row) {
+    const g = almCell(row, rd.idx);
+    if (Number(g(["Year"])) !== year) return;
+    const fid = almNormalizeId(g(["FranchiseID"]));
+    if (!fid || fid === "000") return;
+    const meta = abbrName(fid), num = function (keys) { return almNumOrZero(g(keys)); };
+    const winsRD = num(["RegSeasonDollars"]) + num(["PostseasonDollars"]);
+    const awardsRD = num(["NationalPositionDollars"]) + num(["HeismanDollars"]) + num(["CoachOfYearDollars"]) +
+      num(["FirstTeamDollars"]) + num(["SecondTeamDollars"]) + num(["ThirdTeamDollars"]);
+    const rivalryRD = num(["WagerNet"]), gamedayRD = num(["GameOfWeekDollars"]) + num(["GamedayDollars"]);
+    const draftRD = num(["DraftBonusDollars"]), postRD = num(["PostseasonDollars"]);
+    const totalRec = num(["TotalBonusDollars"]) || (winsRD + awardsRD + rivalryRD + gamedayRD + draftRD);
+    bonusRows.push([year, fid, meta.name, winsRD, rivalryRD, gamedayRD, 0, awardsRD, draftRD, postRD, totalRec,
+      num(["DivPayout"]), num(["ConfPayout"]), num(["RankingPayout", "RankPayout"]), num(["Payout", "TotalPayout"]), "CURRENT"]);
+  });
+
+  const src = "CURRENT";
+  almUpsert("Almanac_Seasons", seasonRows, year, src);
+  almUpsert("Almanac_Honors", honorRows, year, src);
+  almUpsert("Almanac_Draft", draftRows, year, src);
+  almUpsert("Almanac_Bonus", bonusRows, year, src);
+  almUpsert("Almanac_Games", gameRows, year, src);
+
+  Logger.log("Workbook import " + year + ": " + seasonRows.length + " teams, " + gameRows.length + " games, " +
+    honorRows.length + " honors, " + draftRows.length + " draft, " + bonusRows.length + " bonus.");
+}
+
+// ============================================================================
+// LEGACY IMPORTER
+// ============================================================================
+
+const LEGACY_PROFILES = {
+  A: {
+    years: [2021, 2022, 2023], standingsTab: "Summary", payoutTab: "BuyinPayout",
+    standings: { fid: "Franchise ID", school: "School", abbr: "Abbreviation", conf: "Conference",
+      coach: "Coach", wins: "Wins", losses: "Losses", confWins: "Conf. Wins", confLosses: "Conf. Losses", pf: "PF", rank: "Ranking" },
+    payout: { fid: "Franchise ID", rivalry: null, gameday: "GOTW RD", wins: "Wins RD", awards: "Awards RD",
+      draft: "Draft Prestige RD", divPayout: "Div Payout", confPayout: "Conf Payout", rankPayout: "Ranking Payout", total: "Payout" }
+  },
+  B: {
+    years: [2024, 2025], standingsTab: "Summary", payoutTab: "Summary",
+    standings: { fid: "Franchise ID", school: "School", abbr: "Abbreviation", conf: "Conference",
+      coach: "Coach", wins: "Wins", losses: "Losses", confWins: "Conf. Wins", confLosses: "Conf. Losses", pf: "PF",
+      rank: "Current Week Ranking", divChamp: "Div Champ", confChamp: "Conf Champ", playoff: "Playoff Team", playoffWin: "Playoff Win" },
+    payout: { fid: "Franchise ID", rivalry: "Rivalry $", gameday: "College Gameday $", wins: "Wins $",
+      awards: "Player Awards $", draft: "Draft Capital $", divPayout: "Div. Champ Payout",
+      confPayout: "Conf. Champ Payout", rankPayout: "Ranking Payout", total: "Payout" }
+  }
+};
+
+function almProfileFor(year) {
+  year = Number(year);
+  if (LEGACY_PROFILES.A.years.indexOf(year) >= 0) return LEGACY_PROFILES.A;
+  if (LEGACY_PROFILES.B.years.indexOf(year) >= 0) return LEGACY_PROFILES.B;
+  return null;
+}
+
+function importLegacySeason(year, sourceSpreadsheetId) {
+  ensureAlmanacTabs();
+  year = Number(year);
+  const profile = almProfileFor(year);
+  if (!profile) throw new Error("No legacy profile for year " + year);
+  if (!sourceSpreadsheetId) throw new Error("Pass the source Google Sheet ID for " + year);
+
+  const ss = SpreadsheetApp.openById(sourceSpreadsheetId);
+  const stand = almReadLegacyTab(ss, profile.standingsTab);
+  if (!stand) throw new Error("Standings tab '" + profile.standingsTab + "' not found in source sheet");
+
+  const franchises = almReadFranchiseLookup();
+  const src = "LEGACY:" + year, now = new Date();
+
+  const seasonRows = [];
+  stand.rows.forEach(function (row) {
+    const g = almCell(row, stand.idx);
+    const fid = almNormalizeId(g([profile.standings.fid]));
+    if (!fid || fid === "000") return;
+    const rank = almNumOrZero(g([profile.standings.rank]));
+    let result = "—";
+    if (profile.standings.confChamp && almBool(g([profile.standings.confChamp]))) result = "CCG";
+    if (profile.standings.playoff && almBool(g([profile.standings.playoff]))) result = "PLAYOFF";
+    if (profile.standings.playoffWin && almNumOrZero(g([profile.standings.playoffWin])) > 0) result = "PLAYOFF";
+    if (!profile.standings.confChamp && rank === 1) result = "CHAMP"; // Era A: derive champ from final rank
+    seasonRows.push([year, fid, String(g([profile.standings.school]) || ""),
+      String(g([profile.standings.abbr]) || (franchises[fid] || {}).abbr || fid),
+      String(g([profile.standings.conf]) || ""), String(g([profile.standings.coach]) || ""),
+      almNumOrZero(g([profile.standings.wins])), almNumOrZero(g([profile.standings.losses])),
+      almNumOrZero(g([profile.standings.confWins])), almNumOrZero(g([profile.standings.confLosses])),
+      almRound1(almNumOrZero(g([profile.standings.pf]))), 0, rank, result, "", "", src, now]);
+  });
+
+  const payTab = profile.payoutTab === profile.standingsTab ? stand : almReadLegacyTab(ss, profile.payoutTab);
+  const bonusRows = [];
+  if (payTab) {
+    payTab.rows.forEach(function (row) {
+      const g = almCell(row, payTab.idx);
+      const fid = almNormalizeId(g([profile.payout.fid]));
+      if (!fid || fid === "000") return;
+      const n = function (key) { return key ? almNumOrZero(g([key])) : 0; };
+      bonusRows.push([year, fid, String(g([profile.standings.school]) || ""), n(profile.payout.wins), n(profile.payout.rivalry),
+        n(profile.payout.gameday), 0, n(profile.payout.awards), n(profile.payout.draft), 0, 0,
+        n(profile.payout.divPayout), n(profile.payout.confPayout), n(profile.payout.rankPayout), n(profile.payout.total), src]);
+    });
+  }
+
+  almUpsert("Almanac_Seasons", seasonRows, year, src);
+  almUpsert("Almanac_Bonus", bonusRows, year, src);
+  rebuildAlmanacIndex();
+  clearAlmanacCache();
+  Logger.log("Legacy import " + year + " (" + src + "): " + seasonRows.length + " teams, " + bonusRows.length +
+    " bonus. Honors/Draft/Games for " + year + " come from importSeasonFromWorkbook(" + year + ").");
+}
+
+// ============================================================================
+// INDEX
+// ============================================================================
+
+function rebuildAlmanacIndex() {
+  const count = {};
+  const bump = function (tab, field) {
+    const t = almReadAlmTab(tab);
+    t.rows.forEach(function (row) {
+      const g = almCell(row, t.idx);
+      const year = Number(g(["Year"]));
+      const source = String(g(["Source"]) || "CURRENT");
+      if (!year) return;
+      const key = year + "|" + source;
+      const c = count[key] || (count[key] = { teams: 0, games: 0, honors: 0, draft: 0, bonus: 0, champion: "" });
+      c[field]++;
+      if (field === "teams" && String(g(["Result"]) || "").toUpperCase() === "CHAMP") c.champion = String(g(["Abbr"]) || g(["FID"]) || "");
+    });
+  };
+  bump("Almanac_Seasons", "teams"); bump("Almanac_Games", "games"); bump("Almanac_Honors", "honors");
+  bump("Almanac_Draft", "draft"); bump("Almanac_Bonus", "bonus");
+
+  const rows = Object.keys(count).sort().map(function (key) {
+    const p = key.split("|"), c = count[key];
+    return [Number(p[0]), p[1], c.teams, c.games, c.champion || "—", c.honors ? "✓" : "✗", c.draft ? "✓" : "✗", c.bonus ? "✓" : "✗", new Date()];
+  });
+  const sheet = almSS().getSheetByName("Almanac_Index");
+  if (sheet.getLastRow() > 1) sheet.getRange(2, 1, sheet.getLastRow() - 1, ALM_HEADERS["Almanac_Index"].length).clearContent();
+  if (rows.length) sheet.getRange(2, 1, rows.length, ALM_HEADERS["Almanac_Index"].length).setValues(rows);
+}
+
+// ============================================================================
+// HELPERS
+// ============================================================================
+
+/** Upsert: delete existing (year, source) rows in an Almanac_* tab, then append. */
+function almUpsert(tabName, rows, year, source) {
+  const sheet = almSS().getSheetByName(tabName);
+  if (!sheet) throw new Error("Tab not found: " + tabName + " (run ensureAlmanacTabs first)");
+  const headers = ALM_HEADERS[tabName];
+  const yearCol = headers.indexOf("Year"), srcCol = headers.indexOf("Source");
+  if (sheet.getLastRow() > 1 && yearCol >= 0 && srcCol >= 0) {
+    const data = sheet.getRange(2, 1, sheet.getLastRow() - 1, headers.length).getValues();
+    const keep = data.filter(function (r) { return !(Number(r[yearCol]) === Number(year) && String(r[srcCol]) === String(source)); });
+    sheet.getRange(2, 1, sheet.getLastRow() - 1, headers.length).clearContent();
+    if (keep.length) sheet.getRange(2, 1, keep.length, headers.length).setValues(keep);
+  }
+  if (rows && rows.length) sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, headers.length).setValues(rows);
+}
+
+/** Read a MAIN-workbook tab into { idx, rows }. */
+function almReadMainTab(name) {
+  const sheet = almMainSS().getSheetByName(name);
+  if (!sheet || sheet.getLastRow() < 2) return { idx: {}, rows: [] };
+  const data = sheet.getDataRange().getValues();
+  return { idx: almHeaderIndexMap(data[0].map(String)), rows: data.slice(1) };
+}
+
+/** Distinct years in a MAIN-workbook sheet's Year column. */
+function almYearsInMain(name) {
+  const t = almReadMainTab(name), years = {};
+  t.rows.forEach(function (row) { const y = Number(almCell(row, t.idx)(["Year"])); if (y) years[y] = true; });
+  return Object.keys(years).map(Number);
+}
+
+/** Read a legacy source tab, locating the header row by the "Franchise ID" cell. */
+function almReadLegacyTab(ss, name) {
+  const sheet = ss.getSheetByName(name);
+  if (!sheet || sheet.getLastRow() < 2) return null;
+  const data = sheet.getDataRange().getValues();
+  let headerRow = -1;
+  for (let i = 0; i < Math.min(5, data.length); i++) {
+    if (data[i].map(String).indexOf("Franchise ID") >= 0) { headerRow = i; break; }
+  }
+  if (headerRow < 0) headerRow = 0;
+  return { idx: almHeaderIndexMap(data[headerRow].map(String)), rows: data.slice(headerRow + 1) };
+}
