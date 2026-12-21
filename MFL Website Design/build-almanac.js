@@ -105,6 +105,25 @@ if (!dcScriptMatch) { console.error('ERROR: <script type="text/x-dc"> block not 
 const dcScript = dcScriptMatch[0];
 
 // ---------------------------------------------------------------------------
+// Namespace the almanac so MULTIPLE DesignSync widgets can coexist on one MFL
+// page. The dc-runtime mounts via a GLOBAL document.querySelector("x-dc") /
+// ("script[data-dc-script]"), so without unique names every widget's inlined
+// runtime fights over the FIRST <x-dc> on the page (the almanac rendered its
+// logic into another widget's template → "{{ leader.* }} never resolved", and
+// never rendered its own). It also injects a global `x-dc{display:none}` that
+// would hide other widgets. Rename the almanac's tag + script-marker and point
+// THIS runtime copy's selectors (and its hide-CSS) at the renamed names, so the
+// almanac runtime only ever finds the almanac's element and other widgets
+// (looking for the plain `x-dc` / `data-dc-script`) never match it.
+const NS_TAG = 'x-dc-almanac';
+runtime = runtime
+  .split('querySelector("x-dc")').join('querySelector("' + NS_TAG + '")')
+  .split('querySelector("script[data-dc-script]")').join('querySelector("script[data-dc-script-almanac]")')
+  .split('x-dc{display:none!important}').join(NS_TAG + '{display:none!important}');
+const xdcNs = xdc.replace(/^<x-dc>/, '<' + NS_TAG + '>').replace(/<\/x-dc>$/, '</' + NS_TAG + '>');
+const dcScriptNs = dcScript.replace('data-dc-script=""', 'data-dc-script-almanac=""');
+
+// ---------------------------------------------------------------------------
 // Live data adapter (replaces the baked data <script src=UUID> blocks).
 // ---------------------------------------------------------------------------
 
@@ -129,7 +148,7 @@ const safeCss = css
 // ALL you see before data loads). Hidden elements' innerHTML is still readable,
 // so the runtime is unaffected.
 const extraCss = [
-  'x-dc{display:none !important}',
+  NS_TAG + '{display:none !important}',
   '.cffb-boot{padding:40px;text-align:center;color:var(--fg-secondary,#9A9A96);font-family:var(--font-body,sans-serif)}'
 ].join('\n');
 
@@ -180,8 +199,8 @@ let out = [
   safeCss,
   extraCss,
   '</style>',
-  xdc,
-  dcScript,
+  xdcNs,
+  dcScriptNs,
   '<script>',
   bootScript,
   '</script>'
