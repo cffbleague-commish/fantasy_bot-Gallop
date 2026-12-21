@@ -34,9 +34,9 @@ const OUT_PATH = path.join(DIR, 'home-message-almanac.html');
 // the other widgets use. Set AL_WEBAPP_URL, or paste the deployment URL below.
 const ALMANAC_EXEC_URL = 'https://script.google.com/macros/s/AKfycbw6-nxo_iY83ixgHo5czY99mT0NIH8oZNOn32SR3ePE0VwUqBebT8o70mLGO6nw7NPt/exec';
 const WEBAPP_URL = process.env.AL_WEBAPP_URL || ALMANAC_EXEC_URL;
-if (WEBAPP_URL === ALMANAC_EXEC_URL) {
-  console.warn('warn: using placeholder feed URL. Set AL_WEBAPP_URL=<almanac /exec URL> or edit');
-  console.warn('      ALMANAC_EXEC_URL in build-almanac.js, then rebuild — otherwise the live feed 404s.');
+if (/REPLACE_WITH/i.test(WEBAPP_URL) || !/^https:\/\/script\.google\.com\/.*\/exec$/.test(WEBAPP_URL)) {
+  console.warn('warn: feed URL is not set to a deployed /exec URL. Set AL_WEBAPP_URL=<almanac /exec URL>');
+  console.warn('      or edit ALMANAC_EXEC_URL in build-almanac.js, then rebuild — otherwise the live feed 404s.');
 }
 
 function read(p) { return fs.readFileSync(p, 'utf-8'); }

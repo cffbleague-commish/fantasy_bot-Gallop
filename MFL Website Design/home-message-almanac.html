@@ -2659,10 +2659,10 @@ class Component extends DCLogic {
  * lands, so merely setting the globals is enough. Exposes window.__loadAlmanac()
  * (a Promise) for optional error surfacing and kicks the load off immediately.
  *
- * REPLACE_WITH_ALMANAC_EXEC_URL is substituted with the live /exec URL at build time.
+ * https://script.google.com/macros/s/AKfycbw6-nxo_iY83ixgHo5czY99mT0NIH8oZNOn32SR3ePE0VwUqBebT8o70mLGO6nw7NPt/exec is substituted with the live /exec URL at build time.
  */
 (function () {
-  var BASE = "REPLACE_WITH_ALMANAC_EXEC_URL";
+  var BASE = "https://script.google.com/macros/s/AKfycbw6-nxo_iY83ixgHo5czY99mT0NIH8oZNOn32SR3ePE0VwUqBebT8o70mLGO6nw7NPt/exec";
   var FEED_URL = BASE + (BASE.indexOf("?") >= 0 ? "&" : "?") + "feed=almanac";
 
   function apply(payload) {
