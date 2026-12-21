@@ -122,7 +122,16 @@ const safeCss = css
   .replace(/(^|\n)\s*a\s*\{[^}]*\}/g, '$1')
   .replace(/(^|\n)\s*a:hover\s*\{[^}]*\}/g, '$1');
 
-const extraCss = '.cffb-boot{padding:40px;text-align:center;color:var(--fg-secondary,#9A9A96);font-family:var(--font-body,sans-serif)}';
+// Hide the raw DesignSync source element: the runtime reads <x-dc>'s innerHTML
+// as the template, then renders the live component into a SEPARATE sibling
+// #dc-root. The bundler export hid <x-dc> via page chrome we don't inline, so
+// without this rule the raw {{ }} template is visible above the render (and is
+// ALL you see before data loads). Hidden elements' innerHTML is still readable,
+// so the runtime is unaffected.
+const extraCss = [
+  'x-dc{display:none !important}',
+  '.cffb-boot{padding:40px;text-align:center;color:var(--fg-secondary,#9A9A96);font-family:var(--font-body,sans-serif)}'
+].join('\n');
 
 // ---------------------------------------------------------------------------
 // Executable boot. Mirrors build-player-awards.js: guarded IIFE, shares one React
@@ -143,16 +152,21 @@ const bootScript = [
   runtime,
   '  }',
   '  try { __almData(); } catch (e) { console.error("[CFFB Almanac] data adapter error:", e); }',
+  // Await the feed BEFORE mounting: the component reads window.CFFB_ALMANAC at
+  // compile time, so (unlike the original bundler, which set the data globals
+  // synchronously) we must have data in place first — otherwise it compiles
+  // against undefined data and shows the raw {{ }} template. The adapter sets
+  // safe placeholders on failure, so this always resolves.
+  '  var dataReady = (window.__loadAlmanac ? window.__loadAlmanac() : Promise.resolve()).catch(function () {});',
   '  var RV = "18.3.1";',
   '  function ready() { return window.React && window.ReactDOM && window.ReactDOM.createRoot; }',
-  '  if (ready()) { __almRuntime(); return; }',
-  '  window.__cffbReactPromise = window.__cffbReactPromise || new Promise(function (resolve) {',
+  '  var reactReady = ready() ? Promise.resolve() : (window.__cffbReactPromise = window.__cffbReactPromise || new Promise(function (resolve) {',
   '    function load(src, cb) { var s = document.createElement("script"); s.src = src; s.crossOrigin = "anonymous"; s.onload = cb; s.onerror = cb; document.head.appendChild(s); }',
   '    load("https://unpkg.com/react@" + RV + "/umd/react.production.min.js", function () {',
   '      load("https://unpkg.com/react-dom@" + RV + "/umd/react-dom.production.min.js", resolve);',
   '    });',
-  '  });',
-  '  window.__cffbReactPromise.then(__almRuntime);',
+  '  }));',
+  '  Promise.all([reactReady, dataReady]).then(__almRuntime);',
   '})();'
 ].join('\n');
 

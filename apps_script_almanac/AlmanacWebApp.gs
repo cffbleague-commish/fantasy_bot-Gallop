@@ -200,7 +200,10 @@ function buildAlmanacPayload(overrideYear) {
         pf: almNumOrZero(g(["PF", "PointsFor"])), pa: almNumOrZero(g(["PA", "PointsAgainst"])),
         cw: almNumOrZero(g(["ConfWins", "Conf. Wins", "ConfW"])), cl: almNumOrZero(g(["ConfLosses", "Conf. Losses", "ConfL"])),
         rank: almNumOrZero(g(["FinalRank", "Ranking", "Rank"])),
-        result: String(g(["Result"]) || "").trim().toUpperCase(), title: String(g(["TitleScore"]) || "").trim()
+        result: String(g(["Result"]) || "").trim().toUpperCase(), title: String(g(["TitleScore"]) || "").trim(),
+        division: String(g(["Division", "Div"]) || "").trim(),
+        dw: almNumOrZero(g(["DivWins", "Div. Wins"])), dl: almNumOrZero(g(["DivLosses", "Div. Losses"])),
+        divChamp: String(g(["DivChamp"]) || "").trim() !== ""
       };
     }).filter(function (e) { return e.fid; });
 
@@ -214,6 +217,22 @@ function buildAlmanacPayload(overrideYear) {
     const standings = entries.map(function (e) { return [e.fid, e.W, e.L, almRound1(e.pf), almRound1(e.pa)]; });
     const confRecords = {};
     entries.forEach(function (e) { confRecords[e.fid] = [e.cw, e.cl]; });
+
+    // Divisions (pre-2026 only) — additive fields the current app ignores; ready
+    // for a later UI pass. divisions: fid->name; divRecords: fid->[dw,dl];
+    // divChampions: [fid,…]; divisionsByConf: conf->{ division->[fid,…] }.
+    const divisions = {}, divRecords = {}, divChampions = [], divisionsByConf = {};
+    let hasDivisions = false;
+    entries.forEach(function (e) {
+      if (!e.division) return;
+      hasDivisions = true;
+      divisions[e.fid] = e.division;
+      divRecords[e.fid] = [e.dw, e.dl];
+      if (e.divChamp) divChampions.push(e.fid);
+      const ck = confOfTeam[e.fid] || "";
+      const byConf = divisionsByConf[ck] || (divisionsByConf[ck] = {});
+      (byConf[e.division] || (byConf[e.division] = [])).push(e.fid);
+    });
 
     let champion = null, runnerUp = null, finalScore = "";
     entries.forEach(function (e) {
@@ -243,7 +262,9 @@ function buildAlmanacPayload(overrideYear) {
       year: year, weeks: ALM_CONFIG.getRegularSeasonWeeks(year),
       champion: champion, runnerUp: runnerUp, finalScore: finalScore, title: "", note: "",
       standings: standings, confRecords: confRecords, awards: awards,
-      allConfByConf: allConfByConf, allAmericaByConf: allAmericaByConf, allAmerica: allAmerica, poll: poll
+      allConfByConf: allConfByConf, allAmericaByConf: allAmericaByConf, allAmerica: allAmerica, poll: poll,
+      hasDivisions: hasDivisions, divisions: divisions, divRecords: divRecords,
+      divChampions: divChampions, divisionsByConf: divisionsByConf
     };
   });
 

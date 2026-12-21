@@ -491,6 +491,7 @@
 @keyframes almPop{from{transform:scale(0) rotate(-90deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
 @keyframes almTwinkle{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(.8) rotate(18deg);opacity:.75}}
 
+x-dc{display:none !important}
 .cffb-boot{padding:40px;text-align:center;color:var(--fg-secondary,#9A9A96);font-family:var(--font-body,sans-serif)}
 </style>
 <x-dc>
@@ -2658,10 +2659,10 @@ class Component extends DCLogic {
  * lands, so merely setting the globals is enough. Exposes window.__loadAlmanac()
  * (a Promise) for optional error surfacing and kicks the load off immediately.
  *
- * https://script.google.com/macros/s/EXAMPLE_ALMANAC/exec is substituted with the live /exec URL at build time.
+ * REPLACE_WITH_ALMANAC_EXEC_URL is substituted with the live /exec URL at build time.
  */
 (function () {
-  var BASE = "https://script.google.com/macros/s/EXAMPLE_ALMANAC/exec";
+  var BASE = "REPLACE_WITH_ALMANAC_EXEC_URL";
   var FEED_URL = BASE + (BASE.indexOf("?") >= 0 ? "&" : "?") + "feed=almanac";
 
   function apply(payload) {
@@ -2685,13 +2686,17 @@ class Component extends DCLogic {
       .then(apply)
       .catch(function (err) {
         console.error("[CFFB Almanac] load failed:", err);
-        // Surface a minimal placeholder so the app doesn't poll forever.
+        // Set safe, correctly-shaped placeholders for ALL THREE globals so the
+        // component compiles without throwing (shows an empty almanac rather than
+        // the raw {{ }} template). Resolve (don't rethrow) so boot can proceed.
         if (!window.CFFB_ALMANAC) {
           window.CFFB_ALMANAC = { founded: null, latest: null, teams: {}, order: [], seasons: [],
             h2h: {}, records: [], rivalries: [], bigGames: [], confOrder: [], confMeta: {},
             confOfPlayer: {}, leagueConfOrder: [], leagueConfMeta: {}, confOfTeam: {}, __error: String(err) };
         }
-        throw err;
+        if (!window.CFFB_DRAFT) window.CFFB_DRAFT = { rounds: 5, picks: [] };
+        if (!window.CFFB_BONUS) window.CFFB_BONUS = { placeholder: true, bonus: { draft: {} }, payout: {}, rivalryWagers: [], gamedays: [] };
+        return window.CFFB_ALMANAC;
       });
     return promise;
   };
@@ -2730,15 +2735,15 @@ class Component extends DCLogic {
 
   }
   try { __almData(); } catch (e) { console.error("[CFFB Almanac] data adapter error:", e); }
+  var dataReady = (window.__loadAlmanac ? window.__loadAlmanac() : Promise.resolve()).catch(function () {});
   var RV = "18.3.1";
   function ready() { return window.React && window.ReactDOM && window.ReactDOM.createRoot; }
-  if (ready()) { __almRuntime(); return; }
-  window.__cffbReactPromise = window.__cffbReactPromise || new Promise(function (resolve) {
+  var reactReady = ready() ? Promise.resolve() : (window.__cffbReactPromise = window.__cffbReactPromise || new Promise(function (resolve) {
     function load(src, cb) { var s = document.createElement("script"); s.src = src; s.crossOrigin = "anonymous"; s.onload = cb; s.onerror = cb; document.head.appendChild(s); }
     load("https://unpkg.com/react@" + RV + "/umd/react.production.min.js", function () {
       load("https://unpkg.com/react-dom@" + RV + "/umd/react-dom.production.min.js", resolve);
     });
-  });
-  window.__cffbReactPromise.then(__almRuntime);
+  }));
+  Promise.all([reactReady, dataReady]).then(__almRuntime);
 })();
 </script>

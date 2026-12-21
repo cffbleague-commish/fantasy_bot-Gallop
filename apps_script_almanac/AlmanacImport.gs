@@ -19,9 +19,9 @@
  */
 
 const ALM_HEADERS = {
-  "Almanac_Seasons":   ["Year", "FID", "School", "Abbr", "Conference", "Coach", "Wins", "Losses",
-                        "ConfWins", "ConfLosses", "PF", "PA", "FinalRank", "Result", "TitleScore",
-                        "TitleOppFID", "Source", "UpdatedAt"],
+  "Almanac_Seasons":   ["Year", "FID", "School", "Abbr", "Conference", "Division", "Coach", "Wins", "Losses",
+                        "ConfWins", "ConfLosses", "DivWins", "DivLosses", "PF", "PA", "FinalRank", "Result",
+                        "DivChamp", "TitleScore", "TitleOppFID", "Source", "UpdatedAt"],
   "Almanac_Honors":    ["Year", "Award", "Conference", "Player", "Position", "FID", "School", "Detail", "Source"],
   "Almanac_Draft":     ["Year", "Round", "Pick", "Player", "Position", "FID", "School", "NFLTeam", "Source"],
   "Almanac_Bonus":     ["Year", "FID", "School", "WinsRD", "RivalryRD", "GameDayRD", "SchedulingRD",
@@ -90,7 +90,7 @@ function importSeasonFromWorkbook(year) {
   const franchises = almReadFranchiseLookup();
   const abbrName = function (fid) {
     const m = franchises[fid] || {};
-    return { abbr: m.abbr || fid, name: m.name || fid, conf: m.conf || "", owner: m.owner || "" };
+    return { abbr: m.abbr || fid, name: m.name || fid, conf: m.conf || "", division: m.division || "", owner: m.owner || "" };
   };
   const regWeeks = ALM_CONFIG.getRegularSeasonWeeks(year);
 
@@ -134,7 +134,8 @@ function importSeasonFromWorkbook(year) {
       csLatestWeek[fid] = wk;
       confRec[fid] = {
         cw: almNumOrZero(g(["ConfWins"])), cl: almNumOrZero(g(["ConfLosses"])),
-        rank: almNumOrZero(g(["NationalRank"])), conf: String(g(["Conference"]) || ""), name: String(g(["TeamName"]) || "")
+        rank: almNumOrZero(g(["NationalRank"])), conf: String(g(["Conference"]) || ""),
+        division: String(g(["Division", "Div"]) || ""), name: String(g(["TeamName"]) || "")
       };
     }
   });
@@ -161,9 +162,11 @@ function importSeasonFromWorkbook(year) {
   const fids = Object.keys(standAgg).concat(Object.keys(confRec)).filter(function (v, i, arr) { return arr.indexOf(v) === i; });
   fids.forEach(function (fid) {
     const a = standAgg[fid] || { W: 0, L: 0, PF: 0, PA: 0 }, c = confRec[fid] || {}, meta = abbrName(fid), r = result[fid] || {};
-    seasonRows.push([year, fid, c.name || meta.name, meta.abbr, c.conf || meta.conf, meta.owner,
-      a.W, a.L, c.cw || 0, c.cl || 0, almRound1(a.PF), almRound1(a.PA), c.rank || 0,
-      r.result || "—", r.titleScore || "", r.titleOpp || "", "CURRENT", now]);
+    // Div record / div-champ are not tracked in the main workbook's tabs; they
+    // come from the old season sheets (legacy importer). Blank here.
+    seasonRows.push([year, fid, c.name || meta.name, meta.abbr, c.conf || meta.conf, c.division || meta.division,
+      meta.owner, a.W, a.L, c.cw || 0, c.cl || 0, "", "", almRound1(a.PF), almRound1(a.PA), c.rank || 0,
+      r.result || "—", "", r.titleScore || "", r.titleOpp || "", "CURRENT", now]);
   });
 
   // ---- Honors (Awards tab) ----
@@ -227,15 +230,16 @@ const LEGACY_PROFILES = {
   A: {
     years: [2021, 2022, 2023], standingsTab: "Summary", payoutTab: "BuyinPayout",
     standings: { fid: "Franchise ID", school: "School", abbr: "Abbreviation", conf: "Conference",
-      coach: "Coach", wins: "Wins", losses: "Losses", confWins: "Conf. Wins", confLosses: "Conf. Losses", pf: "PF", rank: "Ranking" },
+      division: "Division", coach: "Coach", wins: "Wins", losses: "Losses", confWins: "Conf. Wins",
+      confLosses: "Conf. Losses", divWins: "Div. Wins", divLosses: "Div. Losses", pf: "PF", rank: "Ranking" },
     payout: { fid: "Franchise ID", rivalry: null, gameday: "GOTW RD", wins: "Wins RD", awards: "Awards RD",
       draft: "Draft Prestige RD", divPayout: "Div Payout", confPayout: "Conf Payout", rankPayout: "Ranking Payout", total: "Payout" }
   },
   B: {
     years: [2024, 2025], standingsTab: "Summary", payoutTab: "Summary",
     standings: { fid: "Franchise ID", school: "School", abbr: "Abbreviation", conf: "Conference",
-      coach: "Coach", wins: "Wins", losses: "Losses", confWins: "Conf. Wins", confLosses: "Conf. Losses", pf: "PF",
-      rank: "Current Week Ranking", divChamp: "Div Champ", confChamp: "Conf Champ", playoff: "Playoff Team", playoffWin: "Playoff Win" },
+      division: "Division", coach: "Coach", wins: "Wins", losses: "Losses", confWins: "Conf. Wins", confLosses: "Conf. Losses", pf: "PF",
+      rank: "Current Week Ranking", divChampFlag: "Div Champ", confChamp: "Conf Champ", playoff: "Playoff Team", playoffWin: "Playoff Win" },
     payout: { fid: "Franchise ID", rivalry: "Rivalry $", gameday: "College Gameday $", wins: "Wins $",
       awards: "Player Awards $", draft: "Draft Capital $", divPayout: "Div. Champ Payout",
       confPayout: "Conf. Champ Payout", rankPayout: "Ranking Payout", total: "Payout" }
@@ -263,23 +267,26 @@ function importLegacySeason(year, sourceSpreadsheetId) {
   const franchises = almReadFranchiseLookup();
   const src = "LEGACY:" + year, now = new Date();
 
+  const S = profile.standings;
   const seasonRows = [];
   stand.rows.forEach(function (row) {
     const g = almCell(row, stand.idx);
-    const fid = almNormalizeId(g([profile.standings.fid]));
+    const fid = almNormalizeId(g([S.fid]));
     if (!fid || fid === "000") return;
-    const rank = almNumOrZero(g([profile.standings.rank]));
+    const rank = almNumOrZero(g([S.rank]));
     let result = "—";
-    if (profile.standings.confChamp && almBool(g([profile.standings.confChamp]))) result = "CCG";
-    if (profile.standings.playoff && almBool(g([profile.standings.playoff]))) result = "PLAYOFF";
-    if (profile.standings.playoffWin && almNumOrZero(g([profile.standings.playoffWin])) > 0) result = "PLAYOFF";
-    if (!profile.standings.confChamp && rank === 1) result = "CHAMP"; // Era A: derive champ from final rank
-    seasonRows.push([year, fid, String(g([profile.standings.school]) || ""),
-      String(g([profile.standings.abbr]) || (franchises[fid] || {}).abbr || fid),
-      String(g([profile.standings.conf]) || ""), String(g([profile.standings.coach]) || ""),
-      almNumOrZero(g([profile.standings.wins])), almNumOrZero(g([profile.standings.losses])),
-      almNumOrZero(g([profile.standings.confWins])), almNumOrZero(g([profile.standings.confLosses])),
-      almRound1(almNumOrZero(g([profile.standings.pf]))), 0, rank, result, "", "", src, now]);
+    if (S.confChamp && almBool(g([S.confChamp]))) result = "CCG";
+    if (S.playoff && almBool(g([S.playoff]))) result = "PLAYOFF";
+    if (S.playoffWin && almNumOrZero(g([S.playoffWin])) > 0) result = "PLAYOFF";
+    if (!S.confChamp && rank === 1) result = "CHAMP"; // Era A: derive champ from final rank
+    const divChamp = S.divChampFlag && almBool(g([S.divChampFlag])) ? "TRUE" : "";
+    seasonRows.push([year, fid, String(g([S.school]) || ""),
+      String(g([S.abbr]) || (franchises[fid] || {}).abbr || fid),
+      String(g([S.conf]) || ""), String(g([S.division]) || ""), String(g([S.coach]) || ""),
+      almNumOrZero(g([S.wins])), almNumOrZero(g([S.losses])),
+      almNumOrZero(g([S.confWins])), almNumOrZero(g([S.confLosses])),
+      S.divWins ? almNumOrZero(g([S.divWins])) : "", S.divLosses ? almNumOrZero(g([S.divLosses])) : "",
+      almRound1(almNumOrZero(g([S.pf]))), 0, rank, result, divChamp, "", "", src, now]);
   });
 
   const payTab = profile.payoutTab === profile.standingsTab ? stand : almReadLegacyTab(ss, profile.payoutTab);

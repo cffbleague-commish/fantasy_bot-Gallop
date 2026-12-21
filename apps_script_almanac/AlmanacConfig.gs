@@ -117,6 +117,7 @@ function almReadFranchiseLookup() {
       name:  pick(row, ["Team Name", "TeamName", "Name"]),
       abbr:  pick(row, ["Abbreviation", "Abbr"]),
       conf:  pick(row, ["Conference"]),
+      division: pick(row, ["Division", "Div"]),
       owner: pick(row, ["Owner", "Manager", "OwnerHandle"]),
       bg:    pick(row, ["Primary Color", "PrimaryColor", "BG"]),
       fg:    pick(row, ["Secondary Color", "SecondaryColor", "FG"]),

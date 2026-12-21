@@ -40,13 +40,17 @@
       .then(apply)
       .catch(function (err) {
         console.error("[CFFB Almanac] load failed:", err);
-        // Surface a minimal placeholder so the app doesn't poll forever.
+        // Set safe, correctly-shaped placeholders for ALL THREE globals so the
+        // component compiles without throwing (shows an empty almanac rather than
+        // the raw {{ }} template). Resolve (don't rethrow) so boot can proceed.
         if (!window.CFFB_ALMANAC) {
           window.CFFB_ALMANAC = { founded: null, latest: null, teams: {}, order: [], seasons: [],
             h2h: {}, records: [], rivalries: [], bigGames: [], confOrder: [], confMeta: {},
             confOfPlayer: {}, leagueConfOrder: [], leagueConfMeta: {}, confOfTeam: {}, __error: String(err) };
         }
-        throw err;
+        if (!window.CFFB_DRAFT) window.CFFB_DRAFT = { rounds: 5, picks: [] };
+        if (!window.CFFB_BONUS) window.CFFB_BONUS = { placeholder: true, bonus: { draft: {} }, payout: {}, rivalryWagers: [], gamedays: [] };
+        return window.CFFB_ALMANAC;
       });
     return promise;
   };
