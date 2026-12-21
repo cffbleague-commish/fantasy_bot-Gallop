@@ -32,7 +32,7 @@ const OUT_PATH = path.join(DIR, 'home-message-almanac.html');
 // The Almanac is served by its OWN standalone Apps Script deployment (bound to
 // the separate Almanac sheet), so it has its own /exec URL — NOT the shared one
 // the other widgets use. Set AL_WEBAPP_URL, or paste the deployment URL below.
-const ALMANAC_EXEC_URL = 'REPLACE_WITH_ALMANAC_EXEC_URL';
+const ALMANAC_EXEC_URL = 'https://script.google.com/macros/s/AKfycbw6-nxo_iY83ixgHo5czY99mT0NIH8oZNOn32SR3ePE0VwUqBebT8o70mLGO6nw7NPt/exec';
 const WEBAPP_URL = process.env.AL_WEBAPP_URL || ALMANAC_EXEC_URL;
 if (WEBAPP_URL === ALMANAC_EXEC_URL) {
   console.warn('warn: using placeholder feed URL. Set AL_WEBAPP_URL=<almanac /exec URL> or edit');
