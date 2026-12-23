@@ -493,6 +493,7 @@
 
 x-dc-almanac{display:none !important}
 .cffb-boot{padding:40px;text-align:center;color:var(--fg-secondary,#9A9A96);font-family:var(--font-body,sans-serif)}
+.cffb-num{white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 <x-dc-almanac>
 <helmet>
@@ -1660,7 +1661,7 @@ html,body{margin:0;padding:0}
 </div>
 </x-dc-almanac>
 <script type="text/x-dc" data-dc-script-almanac="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:1180},&quot;bannerLook&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;crop&quot;,&quot;echo&quot;,&quot;both&quot;],&quot;default&quot;:&quot;both&quot;,&quot;tsType&quot;:&quot;'crop' | 'echo' | 'both'&quot;,&quot;section&quot;:&quot;School banner&quot;},&quot;testLogo&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;School banner&quot;}}">
-const ALM_CONF_LOGO = {sec: '/_blob/48b5491bba82f440d796eb254f35e406', b1g: '/_blob/963e653bd3eaff80b2007b3ca1110f53', acc: '/_blob/a4c5fa731374639a57e24456d30ea4a1', big12: '/_blob/312f20db22ff8fe58f6235b6aee26a0e', pac12: '/_blob/a71caf0105b09838362f6e5906d1fe62', aac: '/_blob/06c0f22c00635095fb2449044060d343'};
+const ALM_CONF_LOGO = {sec: 'https://i.imgur.com/xHc56XP.png', b1g: 'https://i.imgur.com/c6aoyYl.png', acc: 'https://i.imgur.com/mbCFRof.png', big12: 'https://i.imgur.com/fWrSLJu.png', pac12: 'https://i.imgur.com/1E0TJhR.png', aac: 'https://i.imgur.com/Ct4aTaU.png'};
 class Component extends DCLogic {
   state = { view: 'alltime', year: 0, team: '', teamQuery: '', teamConf: 'ALL', aaConf: 'SEC', sorts: {}, w: 1280 };
 
@@ -2246,7 +2247,7 @@ class Component extends DCLogic {
     const isRivPair = (a2, b2) => (D.rivalries || []).some((p2) => (p2[0] === a2 && p2[1] === b2) || (p2[0] === b2 && p2[1] === a2));
     const h2hConf = this.state.h2hConf || 'ALL';
     const h2hOrder = h2hConf === 'ALL' ? D.order : D.order.filter((k) => D.confOfTeam[k] === h2hConf);
-    const h2hGrid = 'grid-template-columns:120px repeat(' + D.order.length + ',1fr)';
+    const h2hGrid = 'grid-template-columns:120px repeat(' + D.order.length + ',' + 54 + 'px)';
     const h2hFilters = [{ key: 'ALL', label: 'All' }].concat(D.leagueConfOrder.map((ck) => ({ key: ck, label: D.leagueConfMeta[ck].label }))).map((f) => ({
       key: f.key, label: f.label,
       count: f.key === 'ALL' ? D.order.length : D.order.filter((k) => D.confOfTeam[k] === f.key).length,

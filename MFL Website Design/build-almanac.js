@@ -121,7 +121,34 @@ runtime = runtime
   .split('querySelector("script[data-dc-script]")').join('querySelector("script[data-dc-script-almanac]")')
   .split('x-dc{display:none!important}').join(NS_TAG + '{display:none!important}');
 const xdcNs = xdc.replace(/^<x-dc>/, '<' + NS_TAG + '>').replace(/<\/x-dc>$/, '</' + NS_TAG + '>');
-const dcScriptNs = dcScript.replace('data-dc-script=""', 'data-dc-script-almanac=""');
+let dcScriptNs = dcScript.replace('data-dc-script=""', 'data-dc-script-almanac=""');
+
+// ---------------------------------------------------------------------------
+// Component display patches (the baked component was built for a ~10-team demo).
+// ---------------------------------------------------------------------------
+
+// (1) Conference filter logos: the component maps conf -> /_blob/... bundler
+// assets we don't inline, so the filter chips show no logo. Swap in the real
+// conference logo images (same imgur URLs the other CFFB widgets use).
+const ALM_CONF_LOGOS = {
+  sec: 'https://i.imgur.com/xHc56XP.png', b1g: 'https://i.imgur.com/c6aoyYl.png',
+  acc: 'https://i.imgur.com/mbCFRof.png', big12: 'https://i.imgur.com/fWrSLJu.png',
+  pac12: 'https://i.imgur.com/1E0TJhR.png', aac: 'https://i.imgur.com/Ct4aTaU.png'
+};
+const confLogoLiteral = 'const ALM_CONF_LOGO = {' + Object.keys(ALM_CONF_LOGOS)
+  .map((k) => k + ": '" + ALM_CONF_LOGOS[k] + "'").join(', ') + '}';
+const beforeConf = dcScriptNs;
+dcScriptNs = dcScriptNs.replace(/const ALM_CONF_LOGO = \{[^}]*\}/, confLogoLiteral);
+if (dcScriptNs === beforeConf) console.warn('warn: ALM_CONF_LOGO map not found to patch (conf logos may be blank)');
+
+// (2) Head-to-Head grid: at 100 teams `repeat(N,1fr)` collapses every column to
+// a few px (smushed) and drifts out of alignment with the header. The grid's
+// wrapper already scrolls (overflow:auto, min-width), so give columns a FIXED
+// width — readable cells + horizontal scroll + exact header/cell alignment.
+const H2H_COL_PX = 54;
+const beforeH2h = dcScriptNs;
+dcScriptNs = dcScriptNs.split("D.order.length + ',1fr)").join("D.order.length + ',' + " + H2H_COL_PX + " + 'px)");
+if (dcScriptNs === beforeH2h) console.warn('warn: H2H grid generator not found to patch (grid may stay smushed)');
 
 // ---------------------------------------------------------------------------
 // Live data adapter (replaces the baked data <script src=UUID> blocks).
@@ -149,7 +176,11 @@ const safeCss = css
 // so the runtime is unaffected.
 const extraCss = [
   NS_TAG + '{display:none !important}',
-  '.cffb-boot{padding:40px;text-align:center;color:var(--fg-secondary,#9A9A96);font-family:var(--font-body,sans-serif)}'
+  '.cffb-boot{padding:40px;text-align:center;color:var(--fg-secondary,#9A9A96);font-family:var(--font-body,sans-serif)}',
+  // (3) Long cumulative all-play records (e.g. 6834-5621) were wrapping to two
+  // lines and breaking row alignment in the All-Time table. Keep numeric cells on
+  // one line; tabular figures keep columns tidy.
+  '.cffb-num{white-space:nowrap;font-variant-numeric:tabular-nums}'
 ].join('\n');
 
 // ---------------------------------------------------------------------------
