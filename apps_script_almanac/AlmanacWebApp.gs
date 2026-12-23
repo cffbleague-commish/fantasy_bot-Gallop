@@ -239,6 +239,17 @@ function buildAlmanacPayload(overrideYear) {
       if (e.result === "CHAMP") { champion = e.fid; if (e.title) finalScore = e.title; }
       else if (e.result === "RUNNERUP" || e.result === "RUNNER-UP") runnerUp = e.fid;
     });
+    // The component's bracket() reads T[champion].abbr / T[runnerUp].abbr UNGUARDED,
+    // so BOTH must always be valid team keys or it throws and the whole almanac
+    // fails to render. When playoff results are missing for a season, fall back to
+    // the top-two finishers (entries is sorted by final rank).
+    if (!champion && entries.length) champion = entries[0].fid;
+    if (!runnerUp) {
+      for (var ri = 0; ri < entries.length; ri++) {
+        if (entries[ri].fid !== champion) { runnerUp = entries[ri].fid; break; }
+      }
+    }
+    if (!runnerUp) runnerUp = champion; // last resort (degenerate 1-team season)
 
     const H = honorsByYear[year] || { national: {}, conf: {} };
     const awards = {
