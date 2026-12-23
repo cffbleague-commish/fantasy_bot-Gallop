@@ -28,7 +28,10 @@ const ALM_HEADERS = {
                         "AwardsRD", "DraftCapRD", "PostseasonRD", "TotalRecRD", "DivPayout",
                         "ConfPayout", "RankPayout", "TotalPayout", "Source"],
   "Almanac_Rivalries": ["TeamA_FID", "TeamA", "TeamB_FID", "TeamB", "RivalryName"],
-  "Almanac_Games":     ["Year", "Week", "WinnerFID", "Winner", "WinnerScore", "LoserFID", "Loser",
+  // Round classifies each game: REG | CCG | POST (generic playoff) | QF | SF | FINAL | BOWL | CONSOLATION | GAMEDAY.
+  // importSeasonFromWorkbook sets REG/CCG/POST by week (ScheduleResults has no round flag); refine POST rows to
+  // QF/SF/FINAL/BOWL by hand, and hand-add old-year postseason games. The feed uses it for playoff/bowl records.
+  "Almanac_Games":     ["Year", "Week", "Round", "WinnerFID", "Winner", "WinnerScore", "LoserFID", "Loser",
                         "LoserScore", "Tags", "Source"],
   "Almanac_Index":     ["Year", "Source", "Teams", "Games", "Champion", "Honors", "Draft", "Bonus", "LastImported"]
 };
@@ -117,7 +120,10 @@ function importSeasonFromWorkbook(year) {
       const tags = [];
       if (ownRank > 0 && ownRank <= 25 && oppRank > 0 && oppRank <= 25) tags.push("T25");
       if (almBool(g(["IsGameOfTheWeek"]))) tags.push("GD");
-      gameRows.push([year, week, fid, abbrName(fid).abbr, almRound1(my), opp, abbrName(opp).abbr, almRound1(ov), tags.join(","), "CURRENT"]);
+      // Round by week (ScheduleResults has no explicit round flag): regular season,
+      // then CCG week, then generic POST. Refine POST -> QF/SF/FINAL/BOWL by hand.
+      const round = week <= regWeeks ? "REG" : (week === regWeeks + 1 ? "CCG" : "POST");
+      gameRows.push([year, week, round, fid, abbrName(fid).abbr, almRound1(my), opp, abbrName(opp).abbr, almRound1(ov), tags.join(","), "CURRENT"]);
     }
   });
 

@@ -45,6 +45,12 @@ const ALM_CONFIG = {
 
 const ALM_MAIN_ID_PROP = "ALMANAC_MAIN_SHEET_ID";
 
+// OPTIONAL hard-coded fallback: paste the MAIN league workbook ID here (the long
+// token in its URL between /d/ and /edit). If set, it is used whenever the script
+// property is missing — so the ID can never silently "disappear" across redeploys
+// or project edits. The script property (if present) still takes precedence.
+const ALM_MAIN_ID_FALLBACK = "";
+
 /** Run once from the editor: set the MAIN league workbook ID this project reads. */
 function setAlmanacMainSheetId(id) {
   if (!id) throw new Error("Pass the main workbook ID, e.g. setAlmanacMainSheetId('1AbC…')");
@@ -53,8 +59,22 @@ function setAlmanacMainSheetId(id) {
 }
 
 function getAlmanacMainSheetId() {
-  const id = PropertiesService.getScriptProperties().getProperty(ALM_MAIN_ID_PROP);
-  if (!id) throw new Error("Main workbook ID not set. Run setAlmanacMainSheetId('<MAIN_WORKBOOK_ID>') once.");
+  const props = PropertiesService.getScriptProperties();
+  let id = props.getProperty(ALM_MAIN_ID_PROP);
+  // Tolerate case/format variants of the key (script property keys are
+  // case-sensitive, so "Almanac_Main_sheet_Id" != "ALMANAC_MAIN_SHEET_ID").
+  if (!id) {
+    const all = props.getProperties();
+    const match = Object.keys(all).filter(function (k) {
+      return k.replace(/[^a-z0-9]/gi, "").toLowerCase() === "almanacmainsheetid";
+    })[0];
+    if (match) id = all[match];
+  }
+  id = (id || ALM_MAIN_ID_FALLBACK || "").trim();
+  // If someone pasted the full URL instead of the ID, extract the /d/<ID>/ token.
+  const m = id.match(/\/d\/([a-zA-Z0-9_-]{20,})/);
+  if (m) id = m[1];
+  if (!id) throw new Error("Main workbook ID not set. Either set ALM_MAIN_ID_FALLBACK in AlmanacConfig.gs, or run setAlmanacMainSheetId('<MAIN_WORKBOOK_ID>') once.");
   return id;
 }
 

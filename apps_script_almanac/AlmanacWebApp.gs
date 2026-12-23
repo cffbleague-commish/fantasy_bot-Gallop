@@ -284,6 +284,7 @@ function buildAlmanacPayload(overrideYear) {
     const g = almCell(row, gamesTab.idx);
     return {
       year: Number(g(["Year"])), week: Number(g(["Week"])),
+      round: String(g(["Round"]) || "").trim().toUpperCase(),
       wFid: almNormalizeId(g(["WinnerFID", "Winner FID"])), lFid: almNormalizeId(g(["LoserFID", "Loser FID"])),
       wScore: almNumOrZero(g(["WinnerScore", "Winner Score"])), lScore: almNumOrZero(g(["LoserScore", "Loser Score"])),
       tags: String(g(["Tags"]) || "").trim()
@@ -412,6 +413,17 @@ function almComputeRecords(games, seasons, teams, order) {
     });
   });
 
+  // Playoff / bowl wins from the Round column (POST/QF/SF/FINAL = playoff; BOWL = bowl).
+  const POFF = { POST: 1, QF: 1, SF: 1, FINAL: 1 };
+  const playoffW = {}, bowlW = {};
+  order.forEach(function (fid) { playoffW[fid] = 0; bowlW[fid] = 0; });
+  games.forEach(function (gm) {
+    if (POFF[gm.round] && playoffW[gm.wFid] != null) playoffW[gm.wFid]++;
+    if (gm.round === "BOWL" && bowlW[gm.wFid] != null) bowlW[gm.wFid]++;
+  });
+  const topOf = function (map) { let b = null; order.forEach(function (fid) { if (b === null || map[fid] > map[b]) b = fid; }); return b; };
+  const poffLeader = topOf(playoffW), bowlLeader = topOf(bowlW);
+
   const R = function (label, rec, fmt, gold) {
     if (!rec || rec.fid == null) return [label, "—", "Not yet recorded", "", !!gold];
     const val = fmt ? fmt(rec.v) : String(rec.v);
@@ -437,6 +449,8 @@ function almComputeRecords(games, seasons, teams, order) {
       R("Longest losing streak", longestL.v ? longestL : null, function (v) { return v + " games"; }),
       R("Most titles", { v: career[topCareer("titles")] ? career[topCareer("titles")].titles : 0, fid: topCareer("titles") }, String),
       R("Most playoff berths", { v: career[topCareer("berths")] ? career[topCareer("berths")].berths : 0, fid: topCareer("berths") }, String),
+      R("Most playoff wins", { v: poffLeader ? playoffW[poffLeader] : 0, fid: poffLeader }, String),
+      R("Most bowl wins", { v: bowlLeader ? bowlW[bowlLeader] : 0, fid: bowlLeader }, String),
       R("Most career points", { v: career[topCareer("pf")] ? Math.round(career[topCareer("pf")].pf) : 0, fid: topCareer("pf") }, String),
       R("Most title-game appearances", { v: career[topCareer("finals")] ? career[topCareer("finals")].finals : 0, fid: topCareer("finals") }, String)
     ] }
