@@ -190,6 +190,24 @@ const bootScript = [
 ].join('\n');
 
 // ---------------------------------------------------------------------------
+// Base64-wrap the boot. MFL's message editor mangles large inline JS that
+// contains HTML-looking sequences — the dc-runtime has a literal `<!--` (inside
+// its HTML-comment RegExp) which MFL's sanitizer reads as a real comment and
+// "balances" by injecting <div>/</script>/comment tags, corrupting the script
+// ("Unexpected token '<'" on execute). A base64 payload has ZERO characters MFL
+// can mistake for HTML (only [A-Za-z0-9+/=], one line, no spaces), so there's
+// nothing to mangle. A tiny loader decodes it (UTF-8 safe) and runs it via a
+// created <script> element — no eval (CSP-safe). The loader itself is written to
+// avoid any '<', '&', or comment sequences.
+const bootB64 = Buffer.from(bootScript, 'utf8').toString('base64');
+const bootLoader = '<script>(function(){'
+  + 'var b="' + bootB64 + '";'
+  + 'var s=document.createElement("script");'
+  + 's.textContent=new TextDecoder("utf-8").decode(Uint8Array.from(atob(b),function(c){return c.charCodeAt(0);}));'
+  + '(document.head||document.documentElement).appendChild(s);'
+  + '})();</script>';
+
+// ---------------------------------------------------------------------------
 // Assemble fragment (no <html>/<head>/<body> — embedded in MFL's own page).
 // The static <x-dc> + dc-script must precede the boot so querySelector finds them.
 // ---------------------------------------------------------------------------
@@ -201,9 +219,7 @@ let out = [
   '</style>',
   xdcNs,
   dcScriptNs,
-  '<script>',
-  bootScript,
-  '</script>'
+  bootLoader
 ].join('\n');
 
 // Strip HTML comments (saves bytes; also removes any tag names hiding in comments
