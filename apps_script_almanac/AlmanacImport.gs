@@ -19,6 +19,13 @@
  */
 
 const ALM_HEADERS = {
+  // Per-year team identity log: one row per FID per season, capturing that year's
+  // Team Name + Logo (+ abbr/conf/division/colors) from the sheet it was imported
+  // from. This ties identity to the immutable FID OVER TIME (names/logos can change
+  // year to year) and preserves era-accurate logos from each old sheet. The feed
+  // uses the LATEST year's row per FID for display and keeps the history for lookup.
+  "Almanac_Teams":     ["Year", "FID", "TeamName", "Abbr", "Conference", "Division", "Logo",
+                        "Color", "TextColor", "Source"],
   "Almanac_Seasons":   ["Year", "FID", "School", "Abbr", "Conference", "Division", "Coach", "Wins", "Losses",
                         "ConfWins", "ConfLosses", "DivWins", "DivLosses", "PF", "PA", "FinalRank", "Result",
                         "DivChamp", "TitleScore", "TitleOppFID", "Source", "UpdatedAt"],
@@ -163,16 +170,20 @@ function importSeasonFromWorkbook(year) {
     }
   }
 
-  // ---- Almanac_Seasons rows ----
-  const seasonRows = [], now = new Date();
+  // ---- Almanac_Seasons rows (+ per-year team identity for Almanac_Teams) ----
+  const seasonRows = [], teamRows = [], now = new Date();
   const fids = Object.keys(standAgg).concat(Object.keys(confRec)).filter(function (v, i, arr) { return arr.indexOf(v) === i; });
   fids.forEach(function (fid) {
     const a = standAgg[fid] || { W: 0, L: 0, PF: 0, PA: 0 }, c = confRec[fid] || {}, meta = abbrName(fid), r = result[fid] || {};
+    const fm = franchises[fid] || {};
     // Div record / div-champ are not tracked in the main workbook's tabs; they
     // come from the old season sheets (legacy importer). Blank here.
     seasonRows.push([year, fid, c.name || meta.name, meta.abbr, c.conf || meta.conf, c.division || meta.division,
       meta.owner, a.W, a.L, c.cw || 0, c.cl || 0, "", "", almRound1(a.PF), almRound1(a.PA), c.rank || 0,
       r.result || "—", "", r.titleScore || "", r.titleOpp || "", "CURRENT", now]);
+    // Per-year identity snapshot (TeamName + Logo tied to the FID for this year).
+    teamRows.push([year, fid, c.name || meta.name, meta.abbr, c.conf || meta.conf, c.division || meta.division,
+      almImgurDirect(fm.logo || ""), fm.bg || "", fm.fg || "", "CURRENT"]);
   });
 
   // ---- Honors (Awards tab) ----
@@ -218,6 +229,7 @@ function importSeasonFromWorkbook(year) {
   });
 
   const src = "CURRENT";
+  almUpsert("Almanac_Teams", teamRows, year, src);
   almUpsert("Almanac_Seasons", seasonRows, year, src);
   almUpsert("Almanac_Honors", honorRows, year, src);
   almUpsert("Almanac_Draft", draftRows, year, src);
@@ -236,7 +248,7 @@ const LEGACY_PROFILES = {
   A: {
     years: [2021, 2022, 2023], standingsTab: "Summary", payoutTab: "BuyinPayout",
     standings: { fid: "Franchise ID", school: "School", abbr: "Abbreviation", conf: "Conference",
-      division: "Division", coach: "Coach", wins: "Wins", losses: "Losses", confWins: "Conf. Wins",
+      division: "Division", coach: "Coach", logo: "Logo ID", wins: "Wins", losses: "Losses", confWins: "Conf. Wins",
       confLosses: "Conf. Losses", divWins: "Div. Wins", divLosses: "Div. Losses", pf: "PF", rank: "Ranking" },
     payout: { fid: "Franchise ID", rivalry: null, gameday: "GOTW RD", wins: "Wins RD", awards: "Awards RD",
       draft: "Draft Prestige RD", divPayout: "Div Payout", confPayout: "Conf Payout", rankPayout: "Ranking Payout", total: "Payout" }
@@ -244,7 +256,7 @@ const LEGACY_PROFILES = {
   B: {
     years: [2024, 2025], standingsTab: "Summary", payoutTab: "Summary",
     standings: { fid: "Franchise ID", school: "School", abbr: "Abbreviation", conf: "Conference",
-      division: "Division", coach: "Coach", wins: "Wins", losses: "Losses", confWins: "Conf. Wins", confLosses: "Conf. Losses", pf: "PF",
+      division: "Division", coach: "Coach", logo: "Logo ID", wins: "Wins", losses: "Losses", confWins: "Conf. Wins", confLosses: "Conf. Losses", pf: "PF",
       rank: "Current Week Ranking", divChampFlag: "Div Champ", confChamp: "Conf Champ", playoff: "Playoff Team", playoffWin: "Playoff Win" },
     payout: { fid: "Franchise ID", rivalry: "Rivalry $", gameday: "College Gameday $", wins: "Wins $",
       awards: "Player Awards $", draft: "Draft Capital $", divPayout: "Div. Champ Payout",
@@ -274,11 +286,18 @@ function importLegacySeason(year, sourceSpreadsheetId) {
   const src = "LEGACY:" + year, now = new Date();
 
   const S = profile.standings;
-  const seasonRows = [];
+  const seasonRows = [], teamRows = [];
   stand.rows.forEach(function (row) {
     const g = almCell(row, stand.idx);
     const fid = almNormalizeId(g([S.fid]));
     if (!fid || fid === "000") return;
+    const fm = franchises[fid] || {};
+    const school = String(g([S.school]) || "");
+    const abbr = String(g([S.abbr]) || fm.abbr || fid);
+    const conf = String(g([S.conf]) || "");
+    const division = String(g([S.division]) || "");
+    // Era-accurate logo from THIS old sheet's Logo ID column (falls back to live).
+    const logo = (S.logo && String(g([S.logo]) || "").trim()) || fm.logo || "";
     const rank = almNumOrZero(g([S.rank]));
     let result = "—";
     if (S.confChamp && almBool(g([S.confChamp]))) result = "CCG";
@@ -286,13 +305,12 @@ function importLegacySeason(year, sourceSpreadsheetId) {
     if (S.playoffWin && almNumOrZero(g([S.playoffWin])) > 0) result = "PLAYOFF";
     if (!S.confChamp && rank === 1) result = "CHAMP"; // Era A: derive champ from final rank
     const divChamp = S.divChampFlag && almBool(g([S.divChampFlag])) ? "TRUE" : "";
-    seasonRows.push([year, fid, String(g([S.school]) || ""),
-      String(g([S.abbr]) || (franchises[fid] || {}).abbr || fid),
-      String(g([S.conf]) || ""), String(g([S.division]) || ""), String(g([S.coach]) || ""),
+    seasonRows.push([year, fid, school, abbr, conf, division, String(g([S.coach]) || ""),
       almNumOrZero(g([S.wins])), almNumOrZero(g([S.losses])),
       almNumOrZero(g([S.confWins])), almNumOrZero(g([S.confLosses])),
       S.divWins ? almNumOrZero(g([S.divWins])) : "", S.divLosses ? almNumOrZero(g([S.divLosses])) : "",
       almRound1(almNumOrZero(g([S.pf]))), 0, rank, result, divChamp, "", "", src, now]);
+    teamRows.push([year, fid, school, abbr, conf, division, almImgurDirect(logo), fm.bg || "", fm.fg || "", src]);
   });
 
   const payTab = profile.payoutTab === profile.standingsTab ? stand : almReadLegacyTab(ss, profile.payoutTab);
@@ -309,6 +327,7 @@ function importLegacySeason(year, sourceSpreadsheetId) {
     });
   }
 
+  almUpsert("Almanac_Teams", teamRows, year, src);
   almUpsert("Almanac_Seasons", seasonRows, year, src);
   almUpsert("Almanac_Bonus", bonusRows, year, src);
   rebuildAlmanacIndex();

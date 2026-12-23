@@ -115,6 +115,14 @@ function almJsonResponse(body) {
   return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
 }
 
+/** Normalize an imgur gallery-page URL to a direct CDN image so <img src> loads. */
+function almImgurDirect(u) {
+  u = String(u || "").trim();
+  if (!u) return "";
+  const m = u.match(/^https?:\/\/(?:www\.)?imgur\.com\/([A-Za-z0-9]+)(?:\.[A-Za-z0-9]+)?$/i);
+  return m ? "https://i.imgur.com/" + m[1] + ".png" : u;
+}
+
 /** Read FranchiseLookup from the MAIN workbook: fid -> { name, abbr, conf, owner, bg, fg, logo }. */
 function almReadFranchiseLookup() {
   const sheet = almMainSS().getSheetByName(ALM_CONFIG.mainSheets.franchiseLookup);

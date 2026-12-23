@@ -26,7 +26,7 @@ const ALM_CACHE_KEY = "almanac_payload_v1";
 const ALM_CACHE_TTL_SECONDS = 600;
 
 const ALM_TABS = {
-  seasons: "Almanac_Seasons", honors: "Almanac_Honors", draft: "Almanac_Draft",
+  teams: "Almanac_Teams", seasons: "Almanac_Seasons", honors: "Almanac_Honors", draft: "Almanac_Draft",
   bonus: "Almanac_Bonus", rivalries: "Almanac_Rivalries", games: "Almanac_Games", index: "Almanac_Index"
 };
 
@@ -94,12 +94,34 @@ function clearAlmanacCache() {
 function buildAlmanacPayload(overrideYear) {
   const franchises = almReadFranchiseLookup();   // from MAIN workbook
 
+  const teamsTab    = almReadAlmTab(ALM_TABS.teams);
   const seasonsTab = almReadAlmTab(ALM_TABS.seasons);
   const honorsTab   = almReadAlmTab(ALM_TABS.honors);
   const draftTab    = almReadAlmTab(ALM_TABS.draft);
   const bonusTab    = almReadAlmTab(ALM_TABS.bonus);
   const rivalryTab  = almReadAlmTab(ALM_TABS.rivalries);
   const gamesTab    = almReadAlmTab(ALM_TABS.games);
+
+  // Almanac_Teams is a per-year identity log (one row per FID per season). Use the
+  // LATEST year's row per FID for display; the full history stays on-sheet for lookup.
+  // Ties name/logo to the immutable FID over time and preserves era-accurate logos.
+  const identity = {}, identityYr = {};
+  teamsTab.rows.forEach(function (row) {
+    const g = almCell(row, teamsTab.idx);
+    const fid = almNormalizeId(g(["FID", "FranchiseID", "Franchise ID"]));
+    if (!fid) return;
+    const yr = Number(g(["Year"])) || 0;
+    if (identityYr[fid] != null && yr < identityYr[fid]) return;   // keep most recent year
+    identityYr[fid] = yr;
+    identity[fid] = {
+      name: String(g(["TeamName", "Team Name", "School", "Name"]) || "").trim(),
+      abbr: String(g(["Abbr", "Abbreviation"]) || "").trim(),
+      conf: confKeyAlmanac(g(["Conference", "Conf"])),
+      logo: almImgurDirect(g(["Logo", "LogoURL", "Logo URL", "Franchise Logo"]) || ""),
+      color: String(g(["Color", "Primary Color", "PrimaryColor", "BG"]) || "").trim(),
+      txt: String(g(["TextColor", "Text Color", "Secondary Color", "SecondaryColor", "FG"]) || "").trim()
+    };
+  });
 
   // ---- Teams / identity (KEY = FranchiseID) ----
   const teamAgg = {};
@@ -124,16 +146,24 @@ function buildAlmanacPayload(overrideYear) {
     return (teamAgg[b].maxYear - teamAgg[a].maxYear) || a.localeCompare(b);
   });
   order.forEach(function (fid) {
-    const t = teamAgg[fid], meta = franchises[fid] || {};
+    const t = teamAgg[fid], meta = franchises[fid] || {}, id = identity[fid] || {};
+    // Precedence: Almanac_Teams (authoritative) -> per-season captured -> live FranchiseLookup -> fid.
     teams[fid] = {
-      abbr: t.abbr || meta.abbr || fid, name: t.name || meta.name || fid,
-      manager: t.latestCoach || meta.owner || "", since: t.minYear,
-      color: meta.bg || "#2A2A2A", txt: meta.fg || "#F5F5F5"
+      abbr: id.abbr || t.abbr || meta.abbr || fid,
+      name: id.name || t.name || meta.name || fid,
+      manager: id.manager || t.latestCoach || meta.owner || "",
+      since: t.minYear,
+      color: id.color || meta.bg || "#2A2A2A",
+      txt: id.txt || meta.fg || "#F5F5F5",
+      logo: id.logo || almImgurDirect(meta.logo || "")   // team logo (Schools view hero / teamLogoImg)
     };
   });
 
   const confOfTeam = {};
-  order.forEach(function (fid) { const ck = teamAgg[fid].latestConf; if (ck) confOfTeam[fid] = ck; });
+  order.forEach(function (fid) {
+    const ck = (identity[fid] && identity[fid].conf) || teamAgg[fid].latestConf;
+    if (ck) confOfTeam[fid] = ck;
+  });
 
   const leagueConfMeta = {};
   const leagueConfOrder = [];
