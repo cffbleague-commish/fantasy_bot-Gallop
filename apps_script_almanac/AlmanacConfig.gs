@@ -115,12 +115,19 @@ function almJsonResponse(body) {
   return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
 }
 
-/** Normalize an imgur gallery-page URL to a direct CDN image so <img src> loads. */
+/**
+ * Normalize a logo URL: imgur gallery page -> direct CDN image, AND return it
+ * PROTOCOL-RELATIVE ("//host/path"). The almanac's dc-runtime parses inline styles
+ * by splitting on ':', which shatters "https:" inside background-image:url(...), so
+ * a scheme-less URL is required for logos used in inline styles (conf filters, pills).
+ * Browsers resolve "//" to the page protocol (https on MFL).
+ */
 function almImgurDirect(u) {
   u = String(u || "").trim();
   if (!u) return "";
   const m = u.match(/^https?:\/\/(?:www\.)?imgur\.com\/([A-Za-z0-9]+)(?:\.[A-Za-z0-9]+)?$/i);
-  return m ? "https://i.imgur.com/" + m[1] + ".png" : u;
+  if (m) return "//i.imgur.com/" + m[1] + ".png";
+  return u.replace(/^https?:/i, "");   // strip scheme -> protocol-relative
 }
 
 /** Read FranchiseLookup from the MAIN workbook: fid -> { name, abbr, conf, owner, bg, fg, logo }. */
@@ -149,7 +156,8 @@ function almReadFranchiseLookup() {
       owner: pick(row, ["Owner", "Manager", "OwnerHandle"]),
       bg:    pick(row, ["Primary Color", "PrimaryColor", "BG"]),
       fg:    pick(row, ["Secondary Color", "SecondaryColor", "FG"]),
-      logo:  pick(row, ["Franchise Logo", "Logo", "LogoURL", "Logo URL"])
+      logo:  pick(row, ["Franchise Logo", "Logo", "LogoURL", "Logo URL", "Logo ID"]),
+      squareLogo: pick(row, ["Square Logo", "SquareLogo", "Team Logo", "TeamLogo", "Square Logo URL"])
     };
   });
   return map;

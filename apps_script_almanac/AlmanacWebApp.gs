@@ -118,6 +118,7 @@ function buildAlmanacPayload(overrideYear) {
       abbr: String(g(["Abbr", "Abbreviation"]) || "").trim(),
       conf: confKeyAlmanac(g(["Conference", "Conf"])),
       logo: almImgurDirect(g(["Logo", "LogoURL", "Logo URL", "Franchise Logo"]) || ""),
+      squareLogo: almImgurDirect(g(["SquareLogo", "Square Logo", "Team Logo"]) || ""),
       color: String(g(["Color", "Primary Color", "PrimaryColor", "BG"]) || "").trim(),
       txt: String(g(["TextColor", "Text Color", "Secondary Color", "SecondaryColor", "FG"]) || "").trim()
     };
@@ -155,7 +156,8 @@ function buildAlmanacPayload(overrideYear) {
       since: t.minYear,
       color: id.color || meta.bg || "#2A2A2A",
       txt: id.txt || meta.fg || "#F5F5F5",
-      logo: id.logo || almImgurDirect(meta.logo || "")   // team logo (Schools view hero / teamLogoImg)
+      logo: id.logo || almImgurDirect(meta.logo || ""),         // pill/detail logo (most recent)
+      squareLogo: id.squareLogo || almImgurDirect(meta.squareLogo || "")   // Schools hero background image
     };
   });
 
@@ -310,6 +312,7 @@ function buildAlmanacPayload(overrideYear) {
   });
 
   // ---- Head-to-head + big games ----
+  const gamesSeen = {};
   const games = gamesTab.rows.map(function (row) {
     const g = almCell(row, gamesTab.idx);
     return {
@@ -319,7 +322,15 @@ function buildAlmanacPayload(overrideYear) {
       wScore: almNumOrZero(g(["WinnerScore", "Winner Score"])), lScore: almNumOrZero(g(["LoserScore", "Loser Score"])),
       tags: String(g(["Tags"]) || "").trim()
     };
-  }).filter(function (x) { return x.wFid && x.lFid; });
+  }).filter(function (x) {
+    if (!x.wFid || !x.lFid) return false;
+    // Dedup identical games: if a year is imported from two sources (CURRENT + LEGACY),
+    // the same matchup would otherwise double-count in H2H / records.
+    const key = x.year + "|" + x.week + "|" + x.wFid + "|" + x.lFid;
+    if (gamesSeen[key]) return false;
+    gamesSeen[key] = true;
+    return true;
+  });
 
   const h2h = {};
   order.forEach(function (a) { h2h[a] = {}; order.forEach(function (b) { h2h[a][b] = a === b ? null : { w: 0, l: 0, games: 0 }; }); });

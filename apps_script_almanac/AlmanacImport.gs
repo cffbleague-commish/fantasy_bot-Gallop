@@ -8,10 +8,20 @@
  *     RecruitingDollars) by ID. importCurrentSeason() does the latest year;
  *     importAllWorkbookSeasons() does every year present.
  *
- *   importLegacySeason(year, sourceSpreadsheetId)  — reads standings + bonus from
- *     an OLD standalone per-season Google Sheet (LEGACY_PROFILES era maps).
- *     Honors/Draft/Games for those years still come from the MAIN workbook via
- *     importSeasonFromWorkbook (old sheets never stored winners/picks/game-level).
+ *   importLegacySeason(year, sourceSpreadsheetId)  — reads standings + bonus +
+ *     GAME RESULTS from an OLD standalone per-season Google Sheet (LEGACY_PROFILES
+ *     era maps). Games come from the old sheet's "Season Tracker" tab (present 2023-
+ *     2025: Week/School #/Score/Opponent School/Opp. Score, regular season AND
+ *     playoffs) -> Almanac_Games, which feeds H2H + the record book + playoff/bowl
+ *     records. 2021-2022 have only a formula-driven "Weekly Results Calculator"
+ *     (tried as a fallback); if it has no cached values those two years import no
+ *     games. Honors/Draft for those years still come from the MAIN workbook via
+ *     importSeasonFromWorkbook (old sheets never stored winner/pick names).
+ *
+ *     IMPORTANT: import each year's games from EXACTLY ONE source. If a year is
+ *     imported via BOTH importSeasonFromWorkbook (Source=CURRENT) and
+ *     importLegacySeason (Source=LEGACY:<year>), the feed dedups identical games by
+ *     year+week+winner+loser so H2H/records don't double-count — but prefer one.
  *
  * SETUP: run setAlmanacMainSheetId("<MAIN_WORKBOOK_ID>") once (AlmanacConfig.gs).
  * Every fact row carries Source ("CURRENT" | "LEGACY:<year>"); imports are
@@ -25,7 +35,7 @@ const ALM_HEADERS = {
   // year to year) and preserves era-accurate logos from each old sheet. The feed
   // uses the LATEST year's row per FID for display and keeps the history for lookup.
   "Almanac_Teams":     ["Year", "FID", "TeamName", "Abbr", "Conference", "Division", "Logo",
-                        "Color", "TextColor", "Source"],
+                        "SquareLogo", "Color", "TextColor", "Source"],
   "Almanac_Seasons":   ["Year", "FID", "School", "Abbr", "Conference", "Division", "Coach", "Wins", "Losses",
                         "ConfWins", "ConfLosses", "DivWins", "DivLosses", "PF", "PA", "FinalRank", "Result",
                         "DivChamp", "TitleScore", "TitleOppFID", "Source", "UpdatedAt"],
@@ -181,9 +191,9 @@ function importSeasonFromWorkbook(year) {
     seasonRows.push([year, fid, c.name || meta.name, meta.abbr, c.conf || meta.conf, c.division || meta.division,
       meta.owner, a.W, a.L, c.cw || 0, c.cl || 0, "", "", almRound1(a.PF), almRound1(a.PA), c.rank || 0,
       r.result || "—", "", r.titleScore || "", r.titleOpp || "", "CURRENT", now]);
-    // Per-year identity snapshot (TeamName + Logo tied to the FID for this year).
+    // Per-year identity snapshot (TeamName + Logo + Square Logo tied to the FID for this year).
     teamRows.push([year, fid, c.name || meta.name, meta.abbr, c.conf || meta.conf, c.division || meta.division,
-      almImgurDirect(fm.logo || ""), fm.bg || "", fm.fg || "", "CURRENT"]);
+      almImgurDirect(fm.logo || ""), almImgurDirect(fm.squareLogo || ""), fm.bg || "", fm.fg || "", "CURRENT"]);
   });
 
   // ---- Honors (Awards tab) ----
@@ -310,7 +320,7 @@ function importLegacySeason(year, sourceSpreadsheetId) {
       almNumOrZero(g([S.confWins])), almNumOrZero(g([S.confLosses])),
       S.divWins ? almNumOrZero(g([S.divWins])) : "", S.divLosses ? almNumOrZero(g([S.divLosses])) : "",
       almRound1(almNumOrZero(g([S.pf]))), 0, rank, result, divChamp, "", "", src, now]);
-    teamRows.push([year, fid, school, abbr, conf, division, almImgurDirect(logo), fm.bg || "", fm.fg || "", src]);
+    teamRows.push([year, fid, school, abbr, conf, division, almImgurDirect(logo), almImgurDirect(fm.squareLogo || ""), fm.bg || "", fm.fg || "", src]);
   });
 
   const payTab = profile.payoutTab === profile.standingsTab ? stand : almReadLegacyTab(ss, profile.payoutTab);
@@ -327,13 +337,100 @@ function importLegacySeason(year, sourceSpreadsheetId) {
     });
   }
 
+  // ---- Games from the old sheet's "Season Tracker" (or formula-driven WRC fallback) ----
+  const tracker = almReadTrackerTab(ss);
+  const gameRows = tracker ? almBuildGamesFromTracker(tracker, year, franchises, src) : [];
+
   almUpsert("Almanac_Teams", teamRows, year, src);
   almUpsert("Almanac_Seasons", seasonRows, year, src);
   almUpsert("Almanac_Bonus", bonusRows, year, src);
+  almUpsert("Almanac_Games", gameRows, year, src);
   rebuildAlmanacIndex();
   clearAlmanacCache();
+  const gnote = tracker
+    ? (gameRows.length + " games from '" + tracker.name + "'")
+    : "0 games (no Season Tracker / Weekly Results Calculator tab found)";
   Logger.log("Legacy import " + year + " (" + src + "): " + seasonRows.length + " teams, " + bonusRows.length +
-    " bonus. Honors/Draft/Games for " + year + " come from importSeasonFromWorkbook(" + year + ").");
+    " bonus, " + gnote + ". Honors/Draft for " + year + " come from importSeasonFromWorkbook(" + year + ").");
+}
+
+/**
+ * Read the old sheet's game log: "Season Tracker" (2023-2025, materialized values)
+ * or "Weekly Results Calculator" (2021-2022, a spilled ARRAYFORMULA — only yields
+ * rows if the live sheet has cached its evaluated values). Header row is auto-located
+ * by the "Opponent School"/"School #" cells. Returns { name, idx, rows } or null.
+ */
+function almReadTrackerTab(ss) {
+  const names = ["Season Tracker", "Weekly Results Calculator"];
+  for (let i = 0; i < names.length; i++) {
+    const sheet = ss.getSheetByName(names[i]);
+    if (!sheet || sheet.getLastRow() < 2) continue;
+    const data = sheet.getDataRange().getValues();
+    let headerRow = -1;
+    for (let r = 0; r < Math.min(6, data.length); r++) {
+      const hr = data[r].map(String);
+      if (hr.indexOf("Opponent School") >= 0 || (hr.indexOf("School #") >= 0 && hr.indexOf("Score") >= 0)) { headerRow = r; break; }
+    }
+    if (headerRow < 0) continue;
+    return { name: names[i], idx: almHeaderIndexMap(data[headerRow].map(String)), rows: data.slice(headerRow + 1) };
+  }
+  return null;
+}
+
+/**
+ * Turn a Season-Tracker-style tab (one row per team per week, with Score + Opp. Score)
+ * into deduped Almanac_Games rows (one per game, winner's perspective). Opponent FID
+ * is resolved from the tab's own School->School# map (era-accurate), falling back to
+ * FranchiseLookup; non-league opponents (not a 1-100 franchise) are skipped since they
+ * are not head-to-head. Round is classified by week (REG / CCG / POST) like the
+ * workbook importer — refine POST -> QF/SF/FINAL/BOWL by hand afterward if desired.
+ */
+function almBuildGamesFromTracker(tracker, year, franchises, src) {
+  const regWeeks = ALM_CONFIG.getRegularSeasonWeeks(year);
+  const FID_KEYS = ["School #", "School#", "Franchise ID", "FranchiseID"];
+  const NAME_KEYS = ["School", "School Name", "TeamName"];
+  const ABBR_KEYS = ["School Abbreviation", "Abbreviation", "Abbr"];
+
+  // name/abbr -> fid, built from the tracker itself first (matches that season's names).
+  const nameToFid = {}, abbrToFid = {};
+  tracker.rows.forEach(function (row) {
+    const g = almCell(row, tracker.idx);
+    const fid = almNormalizeId(g(FID_KEYS));
+    if (!fid) return;
+    const nm = String(g(NAME_KEYS) || "").trim().toLowerCase();
+    const ab = String(g(ABBR_KEYS) || "").trim().toUpperCase();
+    if (nm && !nameToFid[nm]) nameToFid[nm] = fid;
+    if (ab && !abbrToFid[ab]) abbrToFid[ab] = fid;
+  });
+  Object.keys(franchises).forEach(function (fid) {
+    const m = franchises[fid] || {};
+    const nm = String(m.name || "").trim().toLowerCase(), ab = String(m.abbr || "").trim().toUpperCase();
+    if (nm && !nameToFid[nm]) nameToFid[nm] = fid;
+    if (ab && !abbrToFid[ab]) abbrToFid[ab] = fid;
+  });
+  const abbrOf = function (fid) { return (franchises[fid] || {}).abbr || fid; };
+
+  const rows = [];
+  tracker.rows.forEach(function (row) {
+    const g = almCell(row, tracker.idx);
+    const week = Number(g(["Week"]));
+    if (!week || week < 1) return;
+    const teamFid = almNormalizeId(g(FID_KEYS));
+    if (!teamFid) return;
+    const myScore = almNumOrZero(g(["Score"]));
+    const oppScore = almNumOrZero(g(["Opp. Score", "Opponent Score", "Opp Score"]));
+    if (myScore <= 0 && oppScore <= 0) return;   // unplayed / bye week
+    const oppAbbr = String(g(["Opponent Abbreviation", "Opponent Abbr", "Opp Abbreviation"]) || "").trim().toUpperCase();
+    const oppName = String(g(["Opponent School", "Opponent", "Opponent Name"]) || "").trim().toLowerCase();
+    const oppFid = (oppAbbr && abbrToFid[oppAbbr]) || (oppName && nameToFid[oppName]) || "";
+    if (!oppFid || oppFid === teamFid) return;    // non-league / unresolved opponent -> not an H2H game
+    // Emit each game once: the winner's row; ties by the lower FID.
+    const win = myScore > oppScore, tieKeep = myScore === oppScore && Number(teamFid) < Number(oppFid);
+    if (!win && !tieKeep) return;
+    const round = week <= regWeeks ? "REG" : (week === regWeeks + 1 ? "CCG" : "POST");
+    rows.push([year, week, round, teamFid, abbrOf(teamFid), almRound1(myScore), oppFid, abbrOf(oppFid), almRound1(oppScore), "", src]);
+  });
+  return rows;
 }
 
 // ============================================================================

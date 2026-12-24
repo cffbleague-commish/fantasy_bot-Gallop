@@ -120,7 +120,7 @@ runtime = runtime
   .split('querySelector("x-dc")').join('querySelector("' + NS_TAG + '")')
   .split('querySelector("script[data-dc-script]")').join('querySelector("script[data-dc-script-almanac]")')
   .split('x-dc{display:none!important}').join(NS_TAG + '{display:none!important}');
-const xdcNs = xdc.replace(/^<x-dc>/, '<' + NS_TAG + '>').replace(/<\/x-dc>$/, '</' + NS_TAG + '>');
+let xdcNs = xdc.replace(/^<x-dc>/, '<' + NS_TAG + '>').replace(/<\/x-dc>$/, '</' + NS_TAG + '>');
 let dcScriptNs = dcScript.replace('data-dc-script=""', 'data-dc-script-almanac=""');
 
 // ---------------------------------------------------------------------------
@@ -130,10 +130,12 @@ let dcScriptNs = dcScript.replace('data-dc-script=""', 'data-dc-script-almanac="
 // (1) Conference filter logos: the component maps conf -> /_blob/... bundler
 // assets we don't inline, so the filter chips show no logo. Swap in the real
 // conference logo images (same imgur URLs the other CFFB widgets use).
+// Protocol-relative (no "https:") — the dc-runtime splits inline styles on ':',
+// which would shatter a scheme'd URL inside background-image:url(...).
 const ALM_CONF_LOGOS = {
-  sec: 'https://i.imgur.com/xHc56XP.png', b1g: 'https://i.imgur.com/c6aoyYl.png',
-  acc: 'https://i.imgur.com/mbCFRof.png', big12: 'https://i.imgur.com/fWrSLJu.png',
-  pac12: 'https://i.imgur.com/1E0TJhR.png', aac: 'https://i.imgur.com/Ct4aTaU.png'
+  sec: '//i.imgur.com/xHc56XP.png', b1g: '//i.imgur.com/c6aoyYl.png',
+  acc: '//i.imgur.com/mbCFRof.png', big12: '//i.imgur.com/fWrSLJu.png',
+  pac12: '//i.imgur.com/1E0TJhR.png', aac: '//i.imgur.com/Ct4aTaU.png'
 };
 const confLogoLiteral = 'const ALM_CONF_LOGO = {' + Object.keys(ALM_CONF_LOGOS)
   .map((k) => k + ": '" + ALM_CONF_LOGOS[k] + "'").join(', ') + '}';
@@ -149,6 +151,64 @@ const H2H_COL_PX = 54;
 const beforeH2h = dcScriptNs;
 dcScriptNs = dcScriptNs.split("D.order.length + ',1fr)").join("D.order.length + ',' + " + H2H_COL_PX + " + 'px)");
 if (dcScriptNs === beforeH2h) console.warn('warn: H2H grid generator not found to patch (grid may stay smushed)');
+
+// (4) Schools-section hero: use the team's SQUARE logo for the background header
+// image (falls back to the regular logo). teams[fid].squareLogo is supplied by the
+// feed from FranchiseLookup's "Square Logo", captured per-year in Almanac_Teams.
+const beforeSq = dcScriptNs;
+dcScriptNs = dcScriptNs
+  .replace('const logo = tt.logo ||', 'const logo = (tt.squareLogo || tt.logo) ||')
+  .replace("team && team.logo ? React.createElement('img', { src: team.logo,",
+           "team && (team.squareLogo || team.logo) ? React.createElement('img', { src: (team.squareLogo || team.logo),");
+if (dcScriptNs === beforeSq) console.warn('warn: Schools hero logo not patched (square-logo header may not apply)');
+
+// (5) Team-pill LOGO ICONS on EVERY team pill, across ALL tables (All-Time,
+// Seasons, Schools, Coaches, Honors, Draft, Record Book, H2H left axis, sidebar
+// champion). Two universal, pattern-based passes keep this robust against the
+// minified builder's many per-section row objects:
+//
+//   SCRIPT pass: every row object reads its abbr as `abbr: <src>.abbr` where <src>
+//   is a team object (or a prior row that already carries logo). Inject a sibling
+//   `logo: <src>.logo` so the row object exposes the logo under the same key the
+//   template chip reads. Harmless where <src>.logo is undefined (-> empty chip).
+//
+//   TEMPLATE pass: every colored pill ends `{{ V.txt }};">{{ V.abbr }}`. Splice a
+//   background-image chip span between the pill's open and the abbr, using the same
+//   row var V. This matches ALL ~14 pills but NOT the H2H column header (plain-text
+//   buttons, no color pill) — so the header stays abbreviations, per the design.
+//
+// Chip is a background-image <span> (no <img>): a missing logo renders as blank
+// space, not a broken-image icon. The logo URL is protocol-relative (//host/...),
+// which the dc-runtime's ':'-splitting inline-style parser leaves intact.
+const beforeLogoFields = dcScriptNs;
+dcScriptNs = dcScriptNs.replace(/abbr: ([\w.$[\]]+)\.abbr\b/g, 'abbr: $1.abbr, logo: $1.logo');
+if (dcScriptNs === beforeLogoFields) console.warn('warn: no `abbr: X.abbr` row builders found (pill logos will be blank)');
+
+const ALM_PILL_CHIP = function (v) {
+  return '<span style="width:14px;height:14px;border-radius:3px;background-position:center;'
+    + 'background-repeat:no-repeat;background-size:contain;background-image:url({{ ' + v + '.logo }});'
+    + 'margin-right:5px;flex:0 0 auto"></span>';
+};
+const beforePills = xdcNs;
+let pillCount = 0;
+xdcNs = xdcNs.replace(/\{\{ (\w+)\.txt \}\};">\{\{ \1\.abbr \}\}/g, function (_m, v) {
+  pillCount++;
+  return '{{ ' + v + '.txt }};">' + ALM_PILL_CHIP(v) + '{{ ' + v + '.abbr }}';
+});
+if (xdcNs === beforePills) console.warn('warn: no team pills found to add logo chips');
+else console.log('  pill logo chips added to ' + pillCount + ' pills (all tables)');
+
+// (6) Head-to-Head: freeze the column-abbreviation header row so the team you are
+// comparing against stays visible while scrolling down. The header is the grid div
+// with `padding:12px 14px;border-bottom:1px solid var(--border)` inside the
+// overflow:auto / max-height:520px scroll box; make it sticky to that box's top
+// with an opaque background so cells scroll under it. (The left axis is already
+// sticky-left via .alm-stick.)
+const beforeSticky = xdcNs;
+xdcNs = xdcNs.replace(
+  'gap:4px;padding:12px 14px;border-bottom:1px solid var(--border);">',
+  'gap:4px;padding:12px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:4;background:var(--bg-surface);">');
+if (xdcNs === beforeSticky) console.warn('warn: H2H header not patched (sticky header not applied)');
 
 // ---------------------------------------------------------------------------
 // Live data adapter (replaces the baked data <script src=UUID> blocks).
