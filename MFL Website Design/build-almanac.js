@@ -162,41 +162,45 @@ dcScriptNs = dcScriptNs
            "team && (team.squareLogo || team.logo) ? React.createElement('img', { src: (team.squareLogo || team.logo),");
 if (dcScriptNs === beforeSq) console.warn('warn: Schools hero logo not patched (square-logo header may not apply)');
 
-// (5) Team-pill LOGO ICONS on EVERY team pill, across ALL tables (All-Time,
-// Seasons, Schools, Coaches, Honors, Draft, Record Book, H2H left axis, sidebar
-// champion). Two universal, pattern-based passes keep this robust against the
-// minified builder's many per-section row objects:
+// (5) FRANCHISE LOGOS replace the colored abbreviation pills across ALL tables
+// (All-Time, Seasons, Schools, Coaches, Honors, Draft, Record Book, H2H left axis,
+// sidebar champion) — matching the other CFFB home messages, which show the wide
+// "ripped pill" franchise logo (~250x60 PNG) as the team identity rather than a
+// colored abbreviation. Two universal, pattern-based passes:
 //
-//   SCRIPT pass: every row object reads its abbr as `abbr: <src>.abbr` where <src>
-//   is a team object (or a prior row that already carries logo). Inject a sibling
-//   `logo: <src>.logo` so the row object exposes the logo under the same key the
-//   template chip reads. Harmless where <src>.logo is undefined (-> empty chip).
+//   SCRIPT pass: every row object reads its abbr as `abbr: <src>.abbr`. Inject a
+//   sibling `logo: <src>.logo` so the row exposes the franchise logo URL.
 //
-//   TEMPLATE pass: every colored pill ends `{{ V.txt }};">{{ V.abbr }}`. Splice a
-//   background-image chip span between the pill's open and the abbr, using the same
-//   row var V. This matches ALL ~14 pills but NOT the H2H column header (plain-text
-//   buttons, no color pill) — so the header stays abbreviations, per the design.
+//   TEMPLATE pass: every colored pill is `...background:{{V.color}};color:...;
+//   color:{{V.txt}};">{{V.abbr}}</span>`. Replace that colored, abbreviation-filled
+//   pill with a TRANSPARENT box that shows the franchise logo image (the logo already
+//   carries the team's colors + name, so the abbreviation is dropped). Sized to the
+//   250x60 ripped-pill aspect so it reads like .cffb-team elsewhere. This matches the
+//   ~14 team pills but NOT the H2H column header (plain-text buttons, no color pill),
+//   so the header stays abbreviations, per the design.
 //
-// Chip is a background-image <span> (no <img>): a missing logo renders as blank
-// space, not a broken-image icon. The logo URL is protocol-relative (//host/...),
-// which the dc-runtime's ':'-splitting inline-style parser leaves intact.
+// Logo is a background-image <span>: a missing logo renders as blank space, not a
+// broken-image icon. The URL is protocol-relative (//host/...), which the dc-runtime's
+// ':'-splitting inline-style parser leaves intact.  REQUIRES the feed redeploy (so logos
+// are protocol-relative) — otherwise https: URLs shatter and the box renders blank.
 const beforeLogoFields = dcScriptNs;
 dcScriptNs = dcScriptNs.replace(/abbr: ([\w.$[\]]+)\.abbr\b/g, 'abbr: $1.abbr, logo: $1.logo');
 if (dcScriptNs === beforeLogoFields) console.warn('warn: no `abbr: X.abbr` row builders found (pill logos will be blank)');
 
-const ALM_PILL_CHIP = function (v) {
-  return '<span style="width:14px;height:14px;border-radius:3px;background-position:center;'
-    + 'background-repeat:no-repeat;background-size:contain;background-image:url({{ ' + v + '.logo }});'
-    + 'margin-right:5px;flex:0 0 auto"></span>';
+// Logo box: 250x60 ripped-pill aspect -> ~4.17:1. 22px tall x 92px wide fits the dense
+// table rows; background-size:contain letterboxes odd-aspect logos, left-aligned.
+const ALM_LOGO_BOX = function (v) {
+  return '<span style="display:inline-block;height:22px;width:92px;max-width:100%;vertical-align:middle;'
+    + 'background-image:url({{ ' + v + '.logo }});background-size:contain;background-repeat:no-repeat;'
+    + 'background-position:left center"></span>';
 };
 const beforePills = xdcNs;
 let pillCount = 0;
-xdcNs = xdcNs.replace(/\{\{ (\w+)\.txt \}\};">\{\{ \1\.abbr \}\}/g, function (_m, v) {
-  pillCount++;
-  return '{{ ' + v + '.txt }};">' + ALM_PILL_CHIP(v) + '{{ ' + v + '.abbr }}';
-});
-if (xdcNs === beforePills) console.warn('warn: no team pills found to add logo chips');
-else console.log('  pill logo chips added to ' + pillCount + ' pills (all tables)');
+xdcNs = xdcNs.replace(
+  /background:\{\{ (\w+)\.color \}\};color:[^"]*?\{\{ \1\.txt \}\};">\{\{ \1\.abbr \}\}<\/span>/g,
+  function (_m, v) { pillCount++; return 'background:transparent;padding:0;">' + ALM_LOGO_BOX(v) + '</span>'; });
+if (xdcNs === beforePills) console.warn('warn: no team pills matched for franchise-logo replacement');
+else console.log('  replaced ' + pillCount + ' abbr pills with franchise logos (all tables)');
 
 // (6) Head-to-Head: freeze the column-abbreviation header row so the team you are
 // comparing against stays visible while scrolling down. The header is the grid div
