@@ -201,12 +201,16 @@ function buildAlmanacPayload(overrideYear) {
   // ---- Bonus events (rivalry / gameday) keyed by abbr ----
   const abbrOf = {};
   order.forEach(function (fid) { abbrOf[fid] = teams[fid].abbr; });
-  const rivalryWagers = [], gamedays = [];
+  const rivalryWagers = [], gamedays = [], bonusSeen = {};
   bonusTab.rows.forEach(function (row) {
     const g = almCell(row, bonusTab.idx);
     const year = Number(g(["Year"]));
     const fid = almNormalizeId(g(["FID", "FranchiseID", "Franchise ID"]));
     if (!year || !fid || !abbrOf[fid]) return;
+    // Skip duplicate year+fid rows (same team imported from two sources).
+    const bk = year + "|" + fid;
+    if (bonusSeen[bk]) return;
+    bonusSeen[bk] = true;
     const riv = almNumOrZero(g(["RivalryRD", "Rivalry $", "Rivalry"]));
     const gd = almNumOrZero(g(["GameDayRD", "College Gameday $", "GameDay", "Gameday"]));
     if (riv) rivalryWagers.push(year + "|" + abbrOf[fid] + "|" + riv);
@@ -238,6 +242,20 @@ function buildAlmanacPayload(overrideYear) {
         divChamp: String(g(["DivChamp"]) || "").trim() !== ""
       };
     }).filter(function (e) { return e.fid; });
+
+    // Dedup by FID so a season accidentally imported from two sources (CURRENT +
+    // LEGACY:<year>) shows each team once, not twice. Prefer the richer row
+    // (an explicit Result / a final rank) when both exist.
+    const bestByFid = {};
+    entries.forEach(function (e) {
+      const prev = bestByFid[e.fid];
+      if (!prev) { bestByFid[e.fid] = e; return; }
+      const score = function (x) { return (x.result && x.result !== "—" ? 2 : 0) + (x.rank ? 1 : 0); };
+      if (score(e) > score(prev)) bestByFid[e.fid] = e;
+    });
+    const dedupEntries = Object.keys(bestByFid).map(function (k) { return bestByFid[k]; });
+    entries.length = 0;
+    Array.prototype.push.apply(entries, dedupEntries);
 
     entries.sort(function (a, b) {
       if (a.rank && b.rank) return a.rank - b.rank;

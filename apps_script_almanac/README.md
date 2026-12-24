@@ -1,0 +1,192 @@
+# League Almanac
+
+A cross-season history of the league (All-Time standings, per-season brackets,
+school histories, head-to-head, coaches, honors, NFL draft picks, recruiting-$ /
+payouts, record book), rendered as an **MFL home-page message** that reads its
+data **live from Google Sheets**.
+
+This folder is a **standalone Apps Script project** bound to a **separate "League
+Almanac" Google Sheet** (not the main league workbook). It:
+
+1. **Imports** league history into `Almanac_*` tabs in the Almanac sheet
+   (`AlmanacImport.gs`), pulling from your **main league workbook** and from the
+   **old per-season Google Sheets**.
+2. **Serves** that history as JSON from a web-app endpoint (`AlmanacWebApp.gs`,
+   `?feed=almanac`).
+3. The **MFL home message** (`../MFL Website Design/home-message-almanac.html`,
+   built by `../MFL Website Design/build-almanac.js`) fetches that feed and renders it.
+
+---
+
+## Files
+
+| File | Role |
+|---|---|
+| `AlmanacConfig.gs` | Config + shared helpers. Main-workbook ID (script property), FranchiseLookup reader, imgur-URL normalizer. |
+| `AlmanacImport.gs` | **Importers** — this is what you run to load data. |
+| `AlmanacWebApp.gs` | **Feed** — `doGet` → `?feed=almanac` JSON. Deploy this as the web app. |
+| `../MFL Website Design/build-almanac.js` | Builds the MFL home-message HTML from the component + feed URL. |
+
+---
+
+## The mental model: two sources, one per season
+
+Every season's data comes from **one** of two places:
+
+- **Your MAIN league workbook** (the automated Apps Script sheet) →
+  `importSeasonFromWorkbook` / `importAllWorkbookSeasons`. Supplies
+  standings + games + honors + draft + bonus.
+- **An old standalone Google Sheet** (pre-automation season) →
+  `importLegacySeason` / `importAllLegacySeasons`. Supplies standings + bonus +
+  games + team identity. (Old sheets never stored award winners or draft picks.)
+
+> **Rule: import any given year from only one source** for its standings/games.
+> The feed has a dedup safety net (so a double import won't make 200-team
+> standings), but still pick one. The exception is a **hybrid year** where the
+> main workbook has only *part* of a season — see 2025 below.
+
+### How THIS league's years break down
+
+| Year | Standings / Games / Bonus | Honors / Draft |
+|---|---|---|
+| **2026** | Main workbook | Main workbook |
+| **2025** | **Old 2025 sheet** (legacy) | Main workbook |
+| **2021–2024** | **Old sheets** (legacy) | *not available (never automated)* |
+
+2025 is "hybrid" and **just works**: the workbook import fills Honors/Draft, the
+legacy import fills Seasons/Games/Bonus — different tabs, no conflict.
+
+---
+
+## One-time setup
+
+1. Open the **Almanac Google Sheet** → **Extensions → Apps Script**.
+2. Set the main workbook ID once (so the feed can read FranchiseLookup etc.).
+   The Run button can't pass arguments, so either:
+   - Run `setAlmanacMainSheetId` after temporarily editing the call, **or**
+   - Add a script property `ALMANAC_MAIN_SHEET_ID` = the main workbook's ID
+     (Project Settings → Script properties). *(Already done if the feed works.)*
+   The ID is the long token in the workbook URL:
+   `docs.google.com/spreadsheets/d/`**`<ID>`**`/edit`.
+3. Run **`ensureAlmanacTabs`** once — creates the `Almanac_*` tabs.
+
+---
+
+## Importing (the backfill)
+
+### Step 1 — automated years (2025 + 2026)
+
+Select **`importAllWorkbookSeasons`** in the function dropdown → **Run**.
+It auto-detects which years the main workbook contains and imports them
+(2026 fully; 2025's honors + draft).
+
+### Step 2 — old sheets (2021–2025)
+
+1. Open **`AlmanacImport.gs`** and find `LEGACY_SHEET_IDS` near the top:
+   ```js
+   const LEGACY_SHEET_IDS = {
+     2021: "",   // <- paste the 2021 league sheet's ID
+     2022: "",
+     2023: "",
+     2024: "",
+     2025: ""
+   };
+   ```
+2. For each old season, open its **Google Sheet** and copy the ID from the URL
+   (`.../spreadsheets/d/`**`<ID>`**`/edit`). Paste it next to the year. **Save.**
+
+   > ⚠️ The `.xlsx` files in `Past League Sheets/` are **offline copies** and will
+   > **not** work — the importer needs the **live Google Sheet** so its formula
+   > tabs (e.g. "Weekly Results Calculator") actually evaluate.
+
+3. Select **`importAllLegacySeasons`** → **Run**
+   (or run one at a time: `importLegacy2021`, `importLegacy2022`, …).
+
+### Step 3 — verify
+
+- Run **`showAlmanacStatus`** → the Execution Log prints a per-year/source table
+  (Teams, Games, Champion, Honors?, Draft?, Bonus?). You want:
+  - 2026 → games + honors + draft
+  - 2025 → games (legacy) **and** honors + draft (workbook)
+  - 2021–2024 → games, but no honors/draft
+- Run **`testBuildAlmanacPayload`** → logs section counts + payload size.
+
+---
+
+## Publishing to MFL
+
+The web app is **frozen at the deployed version** — code changes don't go live
+until you redeploy.
+
+1. **Feed (any `.gs` change):** Apps Script → **Deploy → Manage deployments →**
+   (pencil) **→ Version: New version → Deploy**. Then open
+   `…/exec?feed=almanac&nocache` to confirm JSON.
+2. **Home message (component change):** from `../MFL Website Design/`, run
+   `npm run build:almanac` (or `node build-almanac.js`). Set `AL_WEBAPP_URL` to
+   your `/exec` URL, or edit `ALMANAC_EXEC_URL` in `build-almanac.js`. Then paste
+   the regenerated `home-message-almanac.html` into the MFL Home Page Message.
+
+Deployment access must be **Execute as: Me**, **Who has access: Anyone**
+(so the MFL page can fetch the feed anonymously).
+
+---
+
+## Going forward (every new season)
+
+Once a season has run fully through your automated main workbook, just run
+**`importCurrentSeason`** (one click — grabs the latest year), then redeploy.
+The old-sheet / legacy process is a **one-time backfill for 2021–2025** only.
+
+---
+
+## Function cheat-sheet
+
+| Run this | Does |
+|---|---|
+| `ensureAlmanacTabs` | Create the `Almanac_*` tabs (one-time). |
+| `importAllWorkbookSeasons` | Import every year present in the main workbook. |
+| `importCurrentSeason` | Import just the latest year from the main workbook. |
+| `importAllLegacySeasons` | Import every old sheet whose ID is filled into `LEGACY_SHEET_IDS`. |
+| `importLegacy2021` … `importLegacy2025` | Import one old sheet. |
+| `showAlmanacStatus` | Print what's imported (reads `Almanac_Index`). |
+| `testBuildAlmanacPayload` | Dry-run the feed; log counts + byte size. |
+| `clearAlmanacCache` | Drop the cached feed (also happens automatically on import). |
+
+---
+
+## Data tabs (`Almanac_*`) — written by the importers, read by the feed
+
+| Tab | One row = |
+|---|---|
+| `Almanac_Teams` | a team's identity for one year (name/abbr/logo tied to the immutable FID) |
+| `Almanac_Seasons` | a team's season (W/L, PF/PA, conf record, final rank, result) |
+| `Almanac_Honors` | one award winner (Heisman / position / all-conference tiers) |
+| `Almanac_Draft` | one NFL draft pick |
+| `Almanac_Bonus` | a team's season recruiting-$ / payout totals |
+| `Almanac_Rivalries` | a rivalry pairing |
+| `Almanac_Games` | a single game result (feeds H2H + record book + playoff/bowl stats) |
+| `Almanac_Index` | human-readable import status per year/source (not fed to the app) |
+
+Every fact row carries a `Source` column: `CURRENT` (main workbook) or
+`LEGACY:<year>` (old sheet). Re-running an importer replaces only that
+year+source slice, so imports are safe to repeat.
+
+---
+
+## Legacy game sources (how 2021–2025 games are parsed)
+
+The old sheets store game results two different ways; `importLegacySeason`
+handles both automatically:
+
+- **"Season Tracker" (2023, 2024, 2025)** — one row per team per week with an
+  "Opponent School" + Score/Opp. Score. Materialized values; reliable. Covers
+  regular season **and** playoffs.
+- **"Weekly Results Calculator" (2021, 2022)** — no opponent column; each game is
+  **two consecutive rows** (by the `Place` column). It's a live-formula tab fed by
+  the MFL API, so it only yields data on the **live** sheet. If `showAlmanacStatus`
+  shows 0 games for 2021/2022, the old MFL link no longer evaluates and those two
+  years' games would need manual entry.
+
+Game rounds are classified by week (REG / CCG / POST). To mark bowls or refine
+playoff rounds, edit the `Round` column in `Almanac_Games` by hand
+(`QF` / `SF` / `FINAL` / `BOWL`) — the record book reads it for playoff/bowl wins.
