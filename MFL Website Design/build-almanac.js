@@ -214,6 +214,33 @@ xdcNs = xdcNs.replace(
   'gap:4px;padding:12px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:4;background:var(--bg-surface);">');
 if (xdcNs === beforeSticky) console.warn('warn: H2H header not patched (sticky header not applied)');
 
+// (7) Coaches section: add a "COTY" (Coach of the Year) column showing how many times
+// each franchise's coach won it. Count comes from the feed (teams[fid].coty, surfaced
+// here as t.coty on the managers row). The Coaches header is generic (sc-for managerCols)
+// but the body row is a HARDCODED grid, so we add: a row field, a header column, one grid
+// track (header + body grids), and one body cell — all kept in the same column order.
+const beforeCoty = dcScriptNs;
+dcScriptNs = dcScriptNs
+  .replace(
+    "ringColor: e.titles ? 'var(--gold)' : 'var(--fg-tertiary)',",
+    "ringColor: e.titles ? 'var(--gold)' : 'var(--fg-tertiary)', coty: t.coty ? t.coty : '—', cotyNum: t.coty || 0, cotyColor: t.coty ? 'var(--gold)' : 'var(--fg-tertiary)',")
+  .replace(
+    "{ label: 'Rings', key: 'ringsNum', align: 'right', gold: true },",
+    "{ label: 'Rings', key: 'ringsNum', align: 'right', gold: true }, { label: 'COTY', key: 'cotyNum', align: 'right', gold: true },");
+if (dcScriptNs === beforeCoty) console.warn('warn: Coaches COTY row/column not patched');
+
+const beforeCotyTpl = xdcNs;
+xdcNs = xdcNs
+  // Extend BOTH the header and body grids (identical track lists) by one column.
+  .split('grid-template-columns:36px 78px 1fr 62px 68px 56px 62px 58px 66px')
+  .join('grid-template-columns:36px 78px 1fr 62px 68px 56px 62px 58px 66px 60px')
+  // Add the COTY body cell right after the Rings cell.
+  .replace(
+    'color:{{ m.ringColor }};" class="cffb-num">{{ m.rings }}</span>',
+    'color:{{ m.ringColor }};" class="cffb-num">{{ m.rings }}</span>'
+      + '<span style="text-align:right;font-weight:700;font-size:15px;color:var(--fg-tertiary);color:{{ m.cotyColor }};" class="cffb-num">{{ m.coty }}</span>');
+if (xdcNs === beforeCotyTpl) console.warn('warn: Coaches COTY template (grid/cell) not patched');
+
 // ---------------------------------------------------------------------------
 // Live data adapter (replaces the baked data <script src=UUID> blocks).
 // ---------------------------------------------------------------------------

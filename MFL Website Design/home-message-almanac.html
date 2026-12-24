@@ -1258,13 +1258,13 @@ html,body{margin:0;padding:0}
 
         <div style="overflow-x:auto;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;">
           <div style="min-width:760px;">
-            <div style="display:grid;grid-template-columns:36px 78px 1fr 62px 68px 56px 62px 58px 66px;gap:10px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--border);font:600 9px/1 &quot;Inter&quot;, system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--fg-tertiary);">
+            <div style="display:grid;grid-template-columns:36px 78px 1fr 62px 68px 56px 62px 58px 66px 60px;gap:10px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--border);font:600 9px/1 &quot;Inter&quot;, system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--fg-tertiary);">
               <sc-for list="{{ managerCols }}" as="c" hint-placeholder-count="9">
                 <button sc-camel-on-click="{{ c.onSelect }}" style="display:flex;align-items:center;gap:5px;min-width:0;justify-content:flex-start;justify-content:{{ c.justify }};background:none;border:none;padding:0;cursor:pointer;font:600 9px/1 &quot;Inter&quot;, system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--fg-tertiary);color:{{ c.color }};" style-hover="color:var(--fg-secondary)">{{ c.label }}<span style="font-size:7px;">{{ c.arrow }}</span></button>
               </sc-for>
             </div>
             <sc-for list="{{ managers }}" as="m" hint-placeholder-count="10">
-              <div style="display:grid;grid-template-columns:36px 78px 1fr 62px 68px 56px 62px 58px 66px;gap:10px;align-items:center;padding:11px 18px;border-bottom:1px solid rgba(42,42,42,.55);" style-hover="background:var(--bg-surface-hover)">
+              <div style="display:grid;grid-template-columns:36px 78px 1fr 62px 68px 56px 62px 58px 66px 60px;gap:10px;align-items:center;padding:11px 18px;border-bottom:1px solid rgba(42,42,42,.55);" style-hover="background:var(--bg-surface-hover)">
                 <span style="font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:18px;line-height:1;color:var(--fg-secondary);color:{{ m.rankColor }};" class="cffb-num">{{ m.rank }}</span>
                 <span class="alm-stick" title="{{ m.name }}" style="display:inline-flex;align-items:stretch;justify-self:start;width:max-content;height:28px;border-radius:5px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);"><span style="width:5px;flex:none;background:var(--border-strong);background:{{ m.accent }};"></span><span style="display:flex;align-items:center;padding:0 7px;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:9px;letter-spacing:.02em;white-space:nowrap;background:var(--border-strong);background:transparent;padding:0;"><span style="display:inline-block;height:22px;width:92px;max-width:100%;vertical-align:middle;background-image:url({{ m.logo }});background-size:contain;background-repeat:no-repeat;background-position:left center"></span></span></span>
                 <span style="font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:18px;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ m.manager }}</span>
@@ -1273,7 +1273,7 @@ html,body{margin:0;padding:0}
                 <span style="text-align:right;font-size:12px;color:var(--fg-secondary);" class="cffb-num">{{ m.pct }}</span>
                 <span style="text-align:right;font-size:13px;" class="cffb-num">{{ m.playoffs }}</span>
                 <span style="text-align:right;font-size:13px;color:var(--fg-secondary);" class="cffb-num">{{ m.finals }}</span>
-                <span style="text-align:right;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:17px;color:var(--fg-tertiary);color:{{ m.ringColor }};" class="cffb-num">{{ m.rings }}</span>
+                <span style="text-align:right;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:17px;color:var(--fg-tertiary);color:{{ m.ringColor }};" class="cffb-num">{{ m.rings }}</span><span style="text-align:right;font-weight:700;font-size:15px;color:var(--fg-tertiary);color:{{ m.cotyColor }};" class="cffb-num">{{ m.coty }}</span>
               </div>
             </sc-for>
           </div>
@@ -2337,7 +2337,7 @@ class Component extends DCLogic {
         record: e.w + '-' + e.l, pctNum: e.w / (e.w + e.l), pct: this.pct(e.w, e.l),
         playoffs: e.playoffs, finals: e.finals, rings: e.titles || '\u2014',
         yearsNum: e.years, wNum: e.w, playoffsNum: e.playoffs, finalsNum: e.finals, ringsNum: e.titles,
-        ringColor: e.titles ? 'var(--gold)' : 'var(--fg-tertiary)',
+        ringColor: e.titles ? 'var(--gold)' : 'var(--fg-tertiary)', coty: t.coty ? t.coty : '—', cotyNum: t.coty || 0, cotyColor: t.coty ? 'var(--gold)' : 'var(--fg-tertiary)',
       };
     });
     const managerDef = { k: 'ringsNum', d: -1 };
@@ -2345,7 +2345,7 @@ class Component extends DCLogic {
       { label: '#' }, {}, { label: 'Manager', key: 'manager', dir: 1 },
       { label: 'Yrs', key: 'yearsNum', align: 'right' }, { label: 'W-L', key: 'wNum', align: 'right' },
       { label: 'Pct', key: 'pctNum', align: 'right' }, { label: 'Playoffs', key: 'playoffsNum', align: 'right' },
-      { label: 'Finals', key: 'finalsNum', align: 'right' }, { label: 'Rings', key: 'ringsNum', align: 'right', gold: true },
+      { label: 'Finals', key: 'finalsNum', align: 'right' }, { label: 'Rings', key: 'ringsNum', align: 'right', gold: true }, { label: 'COTY', key: 'cotyNum', align: 'right', gold: true },
     ]);
     const managersSorted = this.sorted(managers, 'managers', managerDef).sort((a, b) => {
       const cur = this.spec('managers', managerDef);

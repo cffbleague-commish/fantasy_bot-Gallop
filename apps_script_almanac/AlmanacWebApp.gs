@@ -179,6 +179,7 @@ function buildAlmanacPayload(overrideYear) {
   // ---- Honors by year ----
   const honorsByYear = {};
   const confOfPlayer = {};
+  const cotyByFid = {};   // Coach-of-the-Year wins per franchise (team-level award)
   honorsTab.rows.forEach(function (row) {
     const g = almCell(row, honorsTab.idx);
     const year = Number(g(["Year"]));
@@ -189,6 +190,9 @@ function buildAlmanacPayload(overrideYear) {
     const fid = almNormalizeId(g(["FID", "FranchiseID", "Franchise ID"]));
     const ck = confKeyAlmanac(g(["Conference", "Conf"]));
     const detail = String(g(["Detail", "Stat", "StarterPoints"]) || "").trim();
+    // Coach of the Year is a TEAM award, not a player honor — tally it per franchise
+    // (Almanac_Honors already holds only the Rank-1 winner per year, see the importer).
+    if (almIsCoachOfYear(award)) { if (fid) cotyByFid[fid] = (cotyByFid[fid] || 0) + 1; return; }
     if (!player) return;
     if (ck && !confOfPlayer[player]) confOfPlayer[player] = ck;
     const H = honorsByYear[year] || (honorsByYear[year] = { national: {}, conf: {} });
@@ -197,6 +201,9 @@ function buildAlmanacPayload(overrideYear) {
     const tier = almAllConfTier(award);
     if (tier && ck) { const bt = H.conf[ck] || (H.conf[ck] = { 1: [], 2: [], 3: [] }); bt[tier].push([pos, player, fid]); }
   });
+
+  // Attach Coach-of-the-Year win counts to each team (0 if none) for the Coaches view.
+  order.forEach(function (fid) { teams[fid].coty = cotyByFid[fid] || 0; });
 
   // ---- Bonus events (rivalry / gameday) keyed by abbr ----
   const abbrOf = {};
@@ -561,6 +568,11 @@ function almOrderConf(list) {
     const pa = pr[a[0]] == null ? 9 : pr[a[0]], pb = pr[b[0]] == null ? 9 : pr[b[0]];
     return pa - pb;
   });
+}
+
+function almIsCoachOfYear(award) {
+  const s = String(award || "").toLowerCase().replace(/[^a-z]/g, "");
+  return s.indexOf("coachofyear") >= 0 || s.indexOf("coachoftheyear") >= 0;
 }
 
 function confKeyAlmanac(raw) {

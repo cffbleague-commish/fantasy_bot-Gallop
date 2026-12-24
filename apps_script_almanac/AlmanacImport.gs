@@ -251,13 +251,22 @@ function importSeasonFromWorkbook(year) {
   });
 
   // ---- Honors (Awards tab) ----
+  // The Awards tab lists RANKED candidates for the national awards (Heisman, the
+  // National_QB/RB/WR-TE position awards) and for Coach of the Year — only Rank 1 is
+  // the actual winner, so keep just that. All-conference rows (AllConf_<conf>_<tier>)
+  // are the real 1st/2nd/3rd-team members, so keep them all.
   const aw = almReadMainTab(ALM_CONFIG.mainSheets.awards);
   const honorRows = [];
   aw.rows.forEach(function (row) {
     const g = almCell(row, aw.idx);
     if (Number(g(["Year"])) !== year) return;
+    const awardType = String(g(["AwardType", "Award"]) || "");
+    const rank = almNumOrZero(g(["Rank"]));
+    const isRanked = /^heisman$/i.test(awardType) || /^national[_ ]/i.test(awardType) ||
+      /coach\s*of\s*(the\s*)?year/i.test(awardType.replace(/_/g, " "));
+    if (isRanked && rank && rank !== 1) return;   // national award / COTY: winner only
     const fid = almNormalizeId(g(["FranchiseID"])), meta = abbrName(fid);
-    honorRows.push([year, String(g(["AwardType"]) || ""), String(g(["Conference"]) || ""), String(g(["PlayerName"]) || ""),
+    honorRows.push([year, awardType, String(g(["Conference"]) || ""), String(g(["PlayerName"]) || ""),
       String(g(["Position"]) || ""), fid, meta.name, String(g(["StarterPoints"]) || ""), "CURRENT"]);
   });
 
