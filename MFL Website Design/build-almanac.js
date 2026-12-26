@@ -340,6 +340,34 @@ fam2.forEach(function (f) {
 });
 console.log('  swapped ' + fam2n + '/' + fam2.length + ' bracket/champion/note chips for logos');
 
+// (12) STAT SCATTER icon -> most-recent SQUARE logo. The universal logo rollout made the
+// scatter marker show the wide ripped-pill logo; a scatter plot reads better with a compact
+// SQUARE icon. Carry squareLogo onto the All-Time row + the scatter point (feed supplies
+// teams[fid].squareLogo from Almanac_Teams' latest SquareLogo), then swap the scatter's logo
+// box to a 22x22 square using p.squareLogo (falls back to the wide logo if no square set).
+const beforeScatter = dcScriptNs;
+dcScriptNs = dcScriptNs
+  .replace('key: k, abbr: t.abbr, logo: t.logo,', 'key: k, abbr: t.abbr, logo: t.logo, squareLogo: t.squareLogo,')
+  .replace('abbr: r.abbr, logo: r.logo, color: r.color, txt: r.txt, accent: r.accent,',
+           'abbr: r.abbr, logo: r.logo, squareLogo: r.squareLogo || r.logo, color: r.color, txt: r.txt, accent: r.accent,');
+if (dcScriptNs === beforeScatter) console.warn('warn: scatter squareLogo fields not patched');
+
+// p.logo appears twice (scatter + record-book parts, both positioned with p.top); the
+// scatter marker is the one whose wrapper ends `top:{{ p.top }};">` (the other continues
+// `;background...`). Split there and patch only the scatter's (first) logo box.
+const scParts = xdcNs.split('top:{{ p.top }};">');
+if (scParts.length === 2) {
+  const beforeScBox = scParts[1];
+  scParts[1] = scParts[1].replace(
+    'height:22px;width:92px;max-width:100%;vertical-align:middle;background-image:url({{ p.logo }})',
+    'height:22px;width:22px;max-width:100%;vertical-align:middle;background-image:url({{ p.squareLogo }})');
+  if (scParts[1] === beforeScBox) console.warn('warn: scatter logo box not swapped to square');
+  else console.log('  stat scatter icon -> square logo');
+  xdcNs = scParts.join('top:{{ p.top }};">');
+} else {
+  console.warn('warn: scatter marker (top:{{ p.top }};">) not found/unique');
+}
+
 // ---------------------------------------------------------------------------
 // Live data adapter (replaces the baked data <script src=UUID> blocks).
 // ---------------------------------------------------------------------------

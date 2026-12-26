@@ -682,7 +682,7 @@ html,body{margin:0;padding:0}
             <sc-for list="{{ scatter.points }}" as="p" hint-placeholder-count="10">
               <span title="{{ p.title }}" style="position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:stretch;height:24px;border-radius:5px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 2px 8px rgba(0,0,0,.5);left:50%;left:{{ p.left }};top:50%;top:{{ p.top }};">
                 
-                <span style="display:flex;align-items:center;padding:0 7px;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:11px;letter-spacing:.02em;white-space:nowrap;background:var(--border-strong);background:transparent;padding:0;"><span style="display:inline-block;height:22px;width:92px;max-width:100%;vertical-align:middle;background-image:url({{ p.logo }});background-size:contain;background-repeat:no-repeat;background-position:left center"></span></span>
+                <span style="display:flex;align-items:center;padding:0 7px;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:11px;letter-spacing:.02em;white-space:nowrap;background:var(--border-strong);background:transparent;padding:0;"><span style="display:inline-block;height:22px;width:22px;max-width:100%;vertical-align:middle;background-image:url({{ p.squareLogo }});background-size:contain;background-repeat:no-repeat;background-position:left center"></span></span>
               </span>
             </sc-for>
           </div>
@@ -1880,7 +1880,7 @@ class Component extends DCLogic {
     const allTime = D.order.map((k) => {
       const e = C[k], t = T[k], diff = e.pf - e.pa;
       return {
-        key: k, abbr: t.abbr, logo: t.logo, name: t.name, manager: t.manager, color: t.color, txt: t.txt, accent: (D.leagueConfMeta[D.confOfTeam[k]] || {}).accent,
+        key: k, abbr: t.abbr, logo: t.logo, squareLogo: t.squareLogo, name: t.name, manager: t.manager, color: t.color, txt: t.txt, accent: (D.leagueConfMeta[D.confOfTeam[k]] || {}).accent,
         w: e.w, l: e.l, record: e.w + '-' + e.l, pctNum: e.w / (e.w + e.l), pct: this.pctP(e.w, e.l),
         pf: this.f2(e.pf), pa: this.f2(e.pa),
         diff: (diff > 0 ? '+' : diff < 0 ? '\u2212' : '\u00b1') + this.f2(Math.abs(diff)),
@@ -1937,7 +1937,7 @@ class Component extends DCLogic {
         const lx = ((sx[i] - x0) / (x1 - x0)) * 100;
         const ty = (1 - (sy[i] - y0) / (y1 - y0)) * 100;
         return {
-          abbr: r.abbr, logo: r.logo, color: r.color, txt: r.txt, accent: r.accent,
+          abbr: r.abbr, logo: r.logo, squareLogo: r.squareLogo || r.logo, color: r.color, txt: r.txt, accent: r.accent,
           left: lx.toFixed(2) + '%', top: nudge(lx, ty).toFixed(2) + '%',
           title: r.name + ' \u00b7 ' + mX[1] + ' ' + fmtM(mX, sx[i]) + ' \u00b7 ' + mY[1] + ' ' + fmtM(mY, sy[i]),
         };
