@@ -39,7 +39,7 @@ const ALM_HEADERS = {
   "Almanac_Seasons":   ["Year", "FID", "School", "Abbr", "Conference", "Division", "Coach", "Wins", "Losses",
                         "ConfWins", "ConfLosses", "DivWins", "DivLosses", "PF", "PA", "FinalRank", "Result",
                         "DivChamp", "TitleScore", "TitleOppFID", "Source", "UpdatedAt"],
-  "Almanac_Honors":    ["Year", "Award", "Conference", "Player", "Position", "FID", "School", "Detail", "Source"],
+  "Almanac_Honors":    ["Year", "Award", "Conference", "Player", "Position", "FID", "School", "Detail", "MFLID", "Source"],
   "Almanac_Draft":     ["Year", "Round", "Pick", "Player", "Position", "FID", "School", "NFLTeam", "Source"],
   "Almanac_Bonus":     ["Year", "FID", "School", "WinsRD", "RivalryRD", "GameDayRD", "SchedulingRD",
                         "AwardsRD", "DraftCapRD", "PostseasonRD", "TotalRecRD", "DivPayout",
@@ -266,8 +266,9 @@ function importSeasonFromWorkbook(year) {
       /coach\s*of\s*(the\s*)?year/i.test(awardType.replace(/_/g, " "));
     if (isRanked && rank && rank !== 1) return;   // national award / COTY: winner only
     const fid = almNormalizeId(g(["FranchiseID"])), meta = abbrName(fid);
+    const mflId = String(g(["MFL_Player_ID", "MFLID", "MFL ID", "MFLPlayerID"]) || "").trim();
     honorRows.push([year, awardType, String(g(["Conference"]) || ""), String(g(["PlayerName"]) || ""),
-      String(g(["Position"]) || ""), fid, meta.name, String(g(["StarterPoints"]) || ""), "CURRENT"]);
+      String(g(["Position"]) || ""), fid, meta.name, String(g(["StarterPoints"]) || ""), mflId, "CURRENT"]);
   });
 
   // ---- Draft (TheoreticalDraft tab) ----

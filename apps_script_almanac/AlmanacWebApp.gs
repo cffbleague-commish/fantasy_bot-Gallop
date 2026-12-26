@@ -195,9 +195,13 @@ function buildAlmanacPayload(overrideYear) {
     if (almIsCoachOfYear(award)) { if (fid) cotyByFid[fid] = (cotyByFid[fid] || 0) + 1; return; }
     if (!player) return;
     if (ck && !confOfPlayer[player]) confOfPlayer[player] = ck;
+    // MFL headshot (80x107 jpg) from the player's MFL ID; protocol-relative so it is
+    // safe inside the component's inline-style background-image (the ':'-split parser).
+    const mflId = String(g(["MFLID", "MFL_Player_ID", "MFL ID"]) || "").trim();
+    const photo = mflId ? "//www46.myfantasyleague.com/player_photos_2014/" + mflId + "_thumb.jpg" : "";
     const H = honorsByYear[year] || (honorsByYear[year] = { national: {}, conf: {} });
     const natKey = almNationalAwardKey(award);
-    if (natKey) { H.national[natKey] = [player, pos, fid, detail]; return; }
+    if (natKey) { H.national[natKey] = [player, pos, fid, detail, photo]; return; }
     const tier = almAllConfTier(award);
     if (tier && ck) { const bt = H.conf[ck] || (H.conf[ck] = { 1: [], 2: [], 3: [] }); bt[tier].push([pos, player, fid]); }
   });

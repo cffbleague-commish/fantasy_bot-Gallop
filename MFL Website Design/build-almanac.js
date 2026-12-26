@@ -187,13 +187,16 @@ const beforeLogoFields = dcScriptNs;
 dcScriptNs = dcScriptNs.replace(/abbr: ([\w.$[\]]+)\.abbr\b/g, 'abbr: $1.abbr, logo: $1.logo');
 if (dcScriptNs === beforeLogoFields) console.warn('warn: no `abbr: X.abbr` row builders found (pill logos will be blank)');
 
-// Logo box: 250x60 ripped-pill aspect -> ~4.17:1. 22px tall x 92px wide fits the dense
-// table rows; background-size:contain letterboxes odd-aspect logos, left-aligned.
-const ALM_LOGO_BOX = function (v) {
-  return '<span style="display:inline-block;height:22px;width:92px;max-width:100%;vertical-align:middle;'
-    + 'background-image:url({{ ' + v + '.logo }});background-size:contain;background-repeat:no-repeat;'
-    + 'background-position:left center"></span>';
+// Logo box: 250x60 ripped-pill aspect -> ~4.17:1. background-size:contain letterboxes
+// odd-aspect logos, left-aligned. almLogoSpan takes the FULL logo field expression (so
+// it works for camelCase bracket fields like g.wLogo, not just <var>.logo).
+const almLogoSpan = function (logoField, hpx, wpx) {
+  return '<span style="display:inline-block;height:' + hpx + 'px;width:' + wpx + 'px;max-width:100%;'
+    + 'vertical-align:middle;background-image:url({{ ' + logoField + ' }});background-size:contain;'
+    + 'background-repeat:no-repeat;background-position:left center"></span>';
 };
+// 22x92 fits the dense standings/coaches/h2h rows.
+const ALM_LOGO_BOX = function (v) { return almLogoSpan(v + '.logo', 22, 92); };
 const beforePills = xdcNs;
 let pillCount = 0;
 xdcNs = xdcNs.replace(
@@ -211,8 +214,35 @@ else console.log('  replaced ' + pillCount + ' abbr pills with franchise logos (
 const beforeSticky = xdcNs;
 xdcNs = xdcNs.replace(
   'gap:4px;padding:12px 14px;border-bottom:1px solid var(--border);">',
-  'gap:4px;padding:12px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:4;background:var(--bg-surface);">');
+  'gap:4px;padding:12px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;background:var(--bg-surface);">');
 if (xdcNs === beforeSticky) console.warn('warn: H2H header not patched (sticky header not applied)');
+
+// (6b) HEADER READABILITY when frozen. Every sticky header/sub-header must paint ABOVE
+// both the data cells (z auto) and the sticky-left team column (.alm-stick z-index:2),
+// or the column/cells bleed over it when you scroll both axes. Backgrounds are already
+// opaque — the bug is z-index order. Raise the group sub-headers (were z-index:1) above
+// the sticky column, and nudge the sticky column's own z-index down a touch so headers win.
+const beforeHdrZ = xdcNs;
+xdcNs = xdcNs.split('position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;')
+             .join('position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:8px;');
+if (xdcNs === beforeHdrZ) console.warn('warn: group sub-header z-index not raised');
+// (.alm-stick sticky-left column stays at its z-index:2 — already below the frozen
+// headers at 6/20 and above the body cells at auto, which is the order we want.)
+
+// (11) STICKY TEAM COLUMN — H2H. Root cause: each body row is a CSS grid and the sticky
+// team cell is a GRID ITEM, so its sticky containing block is its own 120px column — it
+// releases once that column scrolls off (~after the first column). Fix: convert the body
+// row to FLEX with width:max-content, so the sticky cell's containing block is the full
+// row and it pins across the whole horizontal scroll. Team pill + data cells get the same
+// fixed widths the grid used (120px / 54px), so they stay aligned with the (grid) header.
+const beforeH2hFlex = xdcNs;
+xdcNs = xdcNs
+  .replace('display:grid;grid-template-columns:120px repeat(10,1fr);{{ h2hGrid }};gap:4px;padding:6px 14px;border-bottom:1px solid rgba(42,42,42,.4);align-items:center;',
+           'display:flex;width:max-content;gap:4px;padding:6px 14px;border-bottom:1px solid rgba(42,42,42,.4);align-items:center;')
+  .replace('justify-self:start;width:max-content;height:26px;', 'flex:0 0 120px;height:26px;')
+  .replace('display:flex;align-items:center;justify-content:center;height:30px;border-radius:3px;cursor:pointer;',
+           'display:flex;flex:0 0 54px;align-items:center;justify-content:center;height:30px;border-radius:3px;cursor:pointer;');
+if (xdcNs === beforeH2hFlex) console.warn('warn: H2H flex conversion not applied');
 
 // (7) Coaches section: add a "COTY" (Coach of the Year) column showing how many times
 // each franchise's coach won it. Count comes from the feed (teams[fid].coty, surfaced
@@ -240,6 +270,75 @@ xdcNs = xdcNs
     'color:{{ m.ringColor }};" class="cffb-num">{{ m.rings }}</span>'
       + '<span style="text-align:right;font-weight:700;font-size:15px;color:var(--fg-tertiary);color:{{ m.cotyColor }};" class="cffb-num">{{ m.coty }}</span>');
 if (xdcNs === beforeCotyTpl) console.warn('warn: Coaches COTY template (grid/cell) not patched');
+
+// (8) Season Hardware cards: show the award winner's MFL headshot. The feed appends the
+// photo URL as the 5th element of each national-award tuple (a[4], from the winner's MFL
+// Player ID). Add `photo` to the card row object and float a small portrait in the card's
+// top-right; sc-if hides it cleanly when a winner has no MFL ID/photo.
+const beforeHw = dcScriptNs;
+dcScriptNs = dcScriptNs.replace(
+  "stat: a[3], labelColor: gold ? 'var(--gold)' : 'var(--fg-tertiary)' };",
+  "stat: a[3], photo: a[4] || '', labelColor: gold ? 'var(--gold)' : 'var(--fg-tertiary)' };");
+if (dcScriptNs === beforeHw) console.warn('warn: Season Hardware photo field not patched');
+
+const beforeHwTpl = xdcNs;
+xdcNs = xdcNs.replace(
+  '>{{ a.label }}</div>',
+  '>{{ a.label }}</div><sc-if value="{{ a.photo }}"><span style="float:right;width:46px;height:60px;'
+    + 'border-radius:6px;margin:-2px 0 6px 10px;background-image:url({{ a.photo }});background-size:cover;'
+    + 'background-position:center top;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)"></span></sc-if>');
+if (xdcNs === beforeHwTpl) console.warn('warn: Season Hardware photo element not patched');
+
+// (9) Remove EVERY conference-accent bar (the colored sliver on the LEFT of each team
+// pill) AND the pill "frame box". The accent bars come in several widths (5/6/8px) and
+// field names (.accent, .wAccent, .lAccent, .champAccent, .schoolAccent) across the
+// standings/coaches/h2h pills AND the bracket/champion/draft pills — match them all.
+// The frame box (rounded corners + 1px inset white outline) wrapped every pill; dropping
+// it lets the franchise logo sit bare, like the franchise logos in the other home messages.
+const beforeAccent = xdcNs;
+xdcNs = xdcNs
+  .replace(/<span style="width:\d+px;flex:none;background:var\(--border-strong\);background:\{\{[^}]+\}\};"><\/span>/g, '')
+  .split('border-radius:5px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);').join('');
+if (xdcNs === beforeAccent) console.warn('warn: team-pill accent bars / frame not found to remove');
+else console.log('  removed conference-accent bars + pill frame boxes');
+
+// (10) FAMILY-2 pills -> franchise logos: the playoff BRACKET matchup rows (g.w/g.l),
+// the CHAMPIONSHIP (bracket.final.w/l), the CHAMPION BANNER (season.champ), and the H2H
+// note cards (n.a/n.b) use camelCase/dotted fields the Family-1 logo regex didn't match,
+// so they still showed a team-color abbreviation chip. Add a logo field to each builder
+// (all source from a T[fid] team object), then swap the chip for a logo sized to context.
+const beforeFam2Build = dcScriptNs;
+dcScriptNs = dcScriptNs
+  // bracket per-round game() builder
+  .replace('wAbbr: T[by[w].abbr].abbr,', 'wAbbr: T[by[w].abbr].abbr, wLogo: T[by[w].abbr].logo,')
+  .replace('lAbbr: T[by[l].abbr].abbr,', 'lAbbr: T[by[l].abbr].abbr, lLogo: T[by[l].abbr].logo,')
+  // championship final object
+  .replace('wAbbr: T[S.champion].abbr,', 'wAbbr: T[S.champion].abbr, wLogo: T[S.champion].logo,')
+  .replace('lAbbr: T[S.runnerUp].abbr,', 'lAbbr: T[S.runnerUp].abbr, lLogo: T[S.runnerUp].logo,')
+  // champion banner
+  .replace('champAbbr: T[S.champion].abbr,', 'champAbbr: T[S.champion].abbr, champLogo: T[S.champion].logo,');
+if (dcScriptNs === beforeFam2Build) console.warn('warn: Family-2 builder logo fields not patched');
+// (notePill already carries logo via the patch-5 SCRIPT pass -> n.a.logo / n.b.logo)
+
+const fam2 = [
+  ['g.wColor', 'g.wTxt', 'g.wAbbr', 'g.wLogo', 18, 72],
+  ['g.lColor', 'g.lTxt', 'g.lAbbr', 'g.lLogo', 18, 72],
+  ['bracket.final.wColor', 'bracket.final.wTxt', 'bracket.final.wAbbr', 'bracket.final.wLogo', 20, 80],
+  ['bracket.final.lColor', 'bracket.final.lTxt', 'bracket.final.lAbbr', 'bracket.final.lLogo', 20, 80],
+  ['season.champColor', 'season.champTxt', 'season.champAbbr', 'season.champLogo', 44, 160],
+  ['n.a.color', 'n.a.txt', 'n.a.abbr', 'n.a.logo', 18, 72],
+  ['n.b.color', 'n.b.txt', 'n.b.abbr', 'n.b.logo', 18, 72]
+];
+let fam2n = 0;
+fam2.forEach(function (f) {
+  const chip = 'background:{{ ' + f[0] + ' }};color:var(--fg-primary);color:{{ ' + f[1] + ' }};">{{ ' + f[2] + ' }}</span>';
+  const repl = 'background:transparent;padding:0;">' + almLogoSpan(f[3], f[4], f[5]) + '</span>';
+  const before = xdcNs;
+  xdcNs = xdcNs.split(chip).join(repl);
+  if (xdcNs === before) console.warn('warn: Family-2 chip not swapped: ' + f[2]);
+  else fam2n++;
+});
+console.log('  swapped ' + fam2n + '/' + fam2.length + ' bracket/champion/note chips for logos');
 
 // ---------------------------------------------------------------------------
 // Live data adapter (replaces the baked data <script src=UUID> blocks).
