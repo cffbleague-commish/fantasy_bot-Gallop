@@ -102,45 +102,89 @@ function importAllWorkbookSeasons() {
 }
 
 // ============================================================================
-// LEGACY SHEETS — EDIT THIS, then RUN importAllLegacySeasons (or a per-year fn)
+// LEGACY SHEETS — stored as SCRIPT PROPERTIES so they SURVIVE code re-pastes
 // ============================================================================
 //
-// Apps Script's Run button can't pass arguments, so paste each OLD per-season Google
-// Sheet's ID here, then run importAllLegacySeasons() (or importLegacy2021(), etc.).
-// The ID is the long token in the sheet's URL:  docs.google.com/spreadsheets/d/<ID>/edit
+// Each old per-season Google Sheet's ID is kept in a script property named
+// ALMANAC_LEGACY_<year> (e.g. ALMANAC_LEGACY_2021). Script properties persist in the
+// project independently of the code, so re-pasting this file never wipes them.
+// The ID is the long token in the sheet's URL: docs.google.com/spreadsheets/d/<ID>/edit
 // (NOT the .xlsx files in "Past League Sheets/" — those are offline copies; the importer
 // needs the LIVE Google Sheet so its formula tabs, e.g. Weekly Results Calculator, evaluate.)
 //
-// ONLY list years that live in the OLD sheets, not in your MAIN league workbook — import
-// each season from ONE source (see importSeasonFromWorkbook vs importLegacySeason below).
+// TWO WAYS TO SET THEM (do either, once):
+//   A) Project Settings -> Script properties -> add ALMANAC_LEGACY_2021 = <id>, etc.
+//   B) Paste IDs into LEGACY_SHEET_IDS below, run saveLegacySheetIds() once, then the
+//      const can go back to blank (the values now live in script properties).
+// Then run importAllLegacySeasons() (or importLegacy2021(), etc.). Only set years that
+// live in the OLD sheets, not in your MAIN workbook (import each season from ONE source).
+const ALM_LEGACY_PREFIX = "ALMANAC_LEGACY_";
+
+// Bulk-entry helper only (see option B). Leave blank once saved to script properties.
 const LEGACY_SHEET_IDS = {
-  2021: "",   // <- paste the 2021 league sheet's ID
-  2022: "",   // <- 2022
-  2023: "",   // <- 2023
-  2024: "",   // <- 2024
-  2025: ""    // <- 2025
+  2021: "", 2022: "", 2023: "", 2024: "", 2025: ""
 };
 
-/** Import every legacy year that has an ID filled in above. */
-function importAllLegacySeasons() {
-  ensureAlmanacTabs();
-  const done = [];
+/** One-time: copy any non-blank LEGACY_SHEET_IDS entries into script properties. */
+function saveLegacySheetIds() {
+  const props = PropertiesService.getScriptProperties();
+  let n = 0;
   Object.keys(LEGACY_SHEET_IDS).forEach(function (y) {
     const id = String(LEGACY_SHEET_IDS[y] || "").trim();
-    if (!id) return;
-    importLegacySeason(Number(y), id);
-    done.push(y);
+    if (id) { props.setProperty(ALM_LEGACY_PREFIX + y, id); n++; }
   });
-  if (!done.length) throw new Error("Fill in at least one ID in LEGACY_SHEET_IDS (top of AlmanacImport.gs) first.");
+  Logger.log("Saved " + n + " legacy sheet ID(s) to script properties. Run showLegacySheetIds() to verify.");
+}
+
+/** Set one legacy year's sheet ID as a script property (edit the args, run once). */
+function setLegacySheetId(year, id) {
+  if (!year || !id) throw new Error("Usage: setLegacySheetId(2021, '<sheetId>')");
+  PropertiesService.getScriptProperties().setProperty(ALM_LEGACY_PREFIX + Number(year), String(id).trim());
+  Logger.log("Set " + ALM_LEGACY_PREFIX + year + ".");
+}
+
+/** Read all configured legacy sheet IDs: script properties win; const is a fallback. */
+function getLegacySheetIds() {
+  const out = {};
+  Object.keys(LEGACY_SHEET_IDS).forEach(function (y) {
+    const id = String(LEGACY_SHEET_IDS[y] || "").trim();
+    if (id) out[String(y)] = id;
+  });
+  const props = PropertiesService.getScriptProperties().getProperties();
+  Object.keys(props).forEach(function (k) {
+    if (k.indexOf(ALM_LEGACY_PREFIX) !== 0) return;
+    const y = k.slice(ALM_LEGACY_PREFIX.length);
+    const id = String(props[k] || "").trim();
+    if (id) out[y] = id;   // property overrides const
+  });
+  return out;
+}
+
+/** Log the currently configured legacy sheet IDs. */
+function showLegacySheetIds() {
+  const m = getLegacySheetIds(), ks = Object.keys(m).sort();
+  if (!ks.length) { Logger.log("No legacy sheet IDs set (no ALMANAC_LEGACY_* properties and LEGACY_SHEET_IDS blank)."); return; }
+  Logger.log("Configured legacy seasons:");
+  ks.forEach(function (y) { Logger.log("  " + y + " -> " + m[y]); });
+}
+
+/** Import every legacy year that has an ID configured (script property or const). */
+function importAllLegacySeasons() {
+  ensureAlmanacTabs();
+  const ids = getLegacySheetIds();
+  const done = [];
+  Object.keys(ids).sort().forEach(function (y) { importLegacySeason(Number(y), ids[y]); done.push(y); });
+  if (!done.length) throw new Error("No legacy sheet IDs configured. Add ALMANAC_LEGACY_<year> script properties " +
+    "(Project Settings), or fill LEGACY_SHEET_IDS and run saveLegacySheetIds() first.");
   Logger.log("Legacy seasons imported: " + done.join(", "));
 }
 
 // Per-year one-click wrappers (select one in the editor's function dropdown and Run).
-function importLegacy2021() { importLegacySeason(2021, LEGACY_SHEET_IDS[2021]); }
-function importLegacy2022() { importLegacySeason(2022, LEGACY_SHEET_IDS[2022]); }
-function importLegacy2023() { importLegacySeason(2023, LEGACY_SHEET_IDS[2023]); }
-function importLegacy2024() { importLegacySeason(2024, LEGACY_SHEET_IDS[2024]); }
-function importLegacy2025() { importLegacySeason(2025, LEGACY_SHEET_IDS[2025]); }
+function importLegacy2021() { importLegacySeason(2021, getLegacySheetIds()["2021"]); }
+function importLegacy2022() { importLegacySeason(2022, getLegacySheetIds()["2022"]); }
+function importLegacy2023() { importLegacySeason(2023, getLegacySheetIds()["2023"]); }
+function importLegacy2024() { importLegacySeason(2024, getLegacySheetIds()["2024"]); }
+function importLegacy2025() { importLegacySeason(2025, getLegacySheetIds()["2025"]); }
 
 /** Print what's currently imported (reads the Almanac_Index tab) — a quick sanity check. */
 function showAlmanacStatus() {

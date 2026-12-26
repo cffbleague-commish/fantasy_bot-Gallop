@@ -82,25 +82,26 @@ It auto-detects which years the main workbook contains and imports them
 
 ### Step 2 — old sheets (2021–2025)
 
-1. Open **`AlmanacImport.gs`** and find `LEGACY_SHEET_IDS` near the top:
-   ```js
-   const LEGACY_SHEET_IDS = {
-     2021: "",   // <- paste the 2021 league sheet's ID
-     2022: "",
-     2023: "",
-     2024: "",
-     2025: ""
-   };
-   ```
-2. For each old season, open its **Google Sheet** and copy the ID from the URL
-   (`.../spreadsheets/d/`**`<ID>`**`/edit`). Paste it next to the year. **Save.**
+Each old season's Google-Sheet ID is stored as a **script property** named
+`ALMANAC_LEGACY_<year>` — so it **persists across code re-pastes** (unlike editing the
+file). The ID is the long token in the sheet URL: `.../spreadsheets/d/`**`<ID>`**`/edit`.
 
-   > ⚠️ The `.xlsx` files in `Past League Sheets/` are **offline copies** and will
-   > **not** work — the importer needs the **live Google Sheet** so its formula
-   > tabs (e.g. "Weekly Results Calculator") actually evaluate.
+> ⚠️ Use the **live Google Sheet** ID — the `.xlsx` files in `Past League Sheets/` are
+> offline copies and won't work (their formula tabs, e.g. "Weekly Results Calculator",
+> only evaluate on the live sheet).
 
-3. Select **`importAllLegacySeasons`** → **Run**
-   (or run one at a time: `importLegacy2021`, `importLegacy2022`, …).
+Set the IDs **once** by either method:
+
+- **A — Project Settings (no code):** Apps Script → **Project Settings → Script properties
+  → Add script property**. Add `ALMANAC_LEGACY_2021` = `<id>`, `ALMANAC_LEGACY_2022` = `<id>`, …
+  for each old-sheet year.
+- **B — bulk via code:** paste the IDs into `LEGACY_SHEET_IDS` at the top of
+  `AlmanacImport.gs`, run **`saveLegacySheetIds`** once (copies them into script
+  properties), then you can blank the const again.
+
+Then run **`showLegacySheetIds`** to confirm, and **`importAllLegacySeasons`** → **Run**
+(or one at a time: `importLegacy2021`, `importLegacy2022`, …). Only configure years that
+live in the old sheets, not your main workbook.
 
 ### Step 3 — verify
 
@@ -146,7 +147,10 @@ The old-sheet / legacy process is a **one-time backfill for 2021–2025** only.
 | `ensureAlmanacTabs` | Create the `Almanac_*` tabs (one-time). |
 | `importAllWorkbookSeasons` | Import every year present in the main workbook. |
 | `importCurrentSeason` | Import just the latest year from the main workbook. |
-| `importAllLegacySeasons` | Import every old sheet whose ID is filled into `LEGACY_SHEET_IDS`. |
+| `saveLegacySheetIds` | Copy IDs pasted into `LEGACY_SHEET_IDS` into persistent script properties (one-time). |
+| `setLegacySheetId` | Set one year's legacy sheet ID as a script property (edit args, run once). |
+| `showLegacySheetIds` | Log the currently configured legacy sheet IDs. |
+| `importAllLegacySeasons` | Import every old sheet whose ID is configured (script property or const). |
 | `importLegacy2021` … `importLegacy2025` | Import one old sheet. |
 | `showAlmanacStatus` | Print what's imported (reads `Almanac_Index`). |
 | `testBuildAlmanacPayload` | Dry-run the feed; log counts + byte size. |
