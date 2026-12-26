@@ -371,6 +371,11 @@ function buildAlmanacPayload(overrideYear) {
   const bigGames = games.filter(function (gm) { return gm.tags; }).map(function (gm) {
     return gm.year + "|" + gm.week + "|" + gm.wFid + "|" + gm.lFid + "|" + gm.tags;
   });
+  // Flat per-game list so the H2H "series" panel can show the REAL game-by-game scores for
+  // a selected pair (the component filters this by the two FIDs). "year|week|wFID|lFID|wScore|lScore".
+  const gamesFlat = games.map(function (gm) {
+    return gm.year + "|" + gm.week + "|" + gm.wFid + "|" + gm.lFid + "|" + almRound1(gm.wScore) + "|" + almRound1(gm.lScore);
+  });
 
   // ---- Rivalries ----
   const rivalries = rivalryTab.rows.map(function (row) {
@@ -394,6 +399,7 @@ function buildAlmanacPayload(overrideYear) {
       player: String(g(["Player", "PlayerName"]) || ""), pos: String(g(["Position", "Pos"]) || ""),
       school: t.abbr || String(g(["Abbr", "School"]) || fid), schoolName: t.name || String(g(["School"]) || ""),
       schoolColor: t.color || "#2A2A2A", schoolTxt: t.txt || "#F5F5F5",
+      schoolSquareLogo: t.squareLogo || "", schoolLogo: t.logo || "", fid: fid,
       schoolConf: confOfTeam[fid] || confKeyAlmanac(g(["Conference", "Conf"])), nfl: String(g(["NFLTeam", "NFL", "NFL Team"]) || "")
     };
   }).filter(function (p) { return p.year && p.player; });
@@ -410,7 +416,7 @@ function buildAlmanacPayload(overrideYear) {
       teams: teams, order: order,
       leagueConfOrder: leagueConfOrder, leagueConfMeta: leagueConfMeta, confOfTeam: confOfTeam,
       confOrder: leagueConfOrder, confMeta: leagueConfMeta, confOfPlayer: confOfPlayer,
-      seasons: seasons, h2h: h2h, records: records, rivalries: rivalries, bigGames: bigGames
+      seasons: seasons, h2h: h2h, records: records, rivalries: rivalries, bigGames: bigGames, games: gamesFlat
     },
     draft: { rounds: draftRounds || 5, picks: picks },
     bonus: { placeholder: false, bonus: rules.bonus, payout: rules.payout, rivalryWagers: rivalryWagers, gamedays: gamedays }

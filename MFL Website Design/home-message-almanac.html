@@ -1211,16 +1211,7 @@ html,body{margin:0;padding:0}
                 </sc-for>
               </div>
               <sc-for list="{{ seriesGames }}" as="g" hint-placeholder-count="6">
-                <div style="display:grid;grid-template-columns:48px 52px 34px auto minmax(0,1fr) auto 34px 34px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(42,42,42,.45);">
-                  <span style="font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:14px;color:var(--fg-secondary);" class="cffb-num">{{ g.year }}</span>
-                  <span style="font:600 10px/1 &quot;Inter&quot;, system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-tertiary);" class="cffb-num">Wk {{ g.week }}</span>
-                  <span style="text-align:right;font:700 11px/1 &quot;Inter&quot;, system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif;color:var(--gold);" class="cffb-num">{{ g.winRankStr }}</span>
-                  <span style="display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:4px;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:11px;letter-spacing:.02em;background:var(--border-strong);color:var(--fg-primary);{{ g.winStyle }};">{{ g.winAbbr }}</span>
-                  <span style="font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:15px;" class="cffb-num">{{ g.score }}</span>
-                  <span style="display:inline-flex;align-items:center;justify-self:end;height:20px;padding:0 8px;border-radius:4px;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:11px;letter-spacing:.02em;opacity:.72;background:var(--border-strong);color:var(--fg-primary);{{ g.loseStyle }};">{{ g.loseAbbr }}</span>
-                  <span style="font:700 11px/1 &quot;Inter&quot;, system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif;color:var(--gold);" class="cffb-num">{{ g.loseRankStr }}</span>
-                  <span style="text-align:right;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:13px;color:var(--fg-tertiary);color:{{ g.resColor }};">{{ g.res }}</span>
-                </div>
+                <div style="display:grid;grid-template-columns:52px 48px auto auto auto 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(42,42,42,.45);"><span style="font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:14px;color:var(--fg-secondary);" class="cffb-num">{{ g.year }}</span><span style="font:600 10px/1 &quot;Inter&quot;, system-ui, -apple-system, sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-tertiary);" class="cffb-num">Wk {{ g.week }}</span><span style="display:inline-block;height:20px;width:80px;max-width:100%;vertical-align:middle;background-image:url({{ g.winLogo }});background-size:contain;background-repeat:no-repeat;background-position:left center"></span><span style="font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:15px;text-align:center;white-space:nowrap;" class="cffb-num">{{ g.score }}</span><span style="opacity:.6;display:inline-flex;align-items:center"><span style="display:inline-block;height:20px;width:80px;max-width:100%;vertical-align:middle;background-image:url({{ g.loseLogo }});background-size:contain;background-repeat:no-repeat;background-position:left center"></span></span><span></span><span style="text-align:right;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:13px;color:var(--fg-tertiary);color:{{ g.resColor }};">{{ g.res }}</span></div>
               </sc-for>
               <div style="margin-top:10px;font-size:10px;color:var(--fg-tertiary);">Game log shown from the row franchise's perspective — W/L colors match the matrix. Click another cell to compare a different series.</div>
             </div>
@@ -1438,7 +1429,7 @@ html,body{margin:0;padding:0}
         </div>
       </sc-if>
 
-      <sc-if value="{{ vDraft }}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{ vDraft }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;"><sc-for list="{{ draftYearTabs }}" as="y" hint-placeholder-count="4"><button sc-camel-on-click="{{ y.onSelect }}" style="cursor:pointer;padding:7px 12px;border-radius:4px;background:var(--bg-surface);border:1px solid var(--border);color:var(--fg-secondary);font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:12px;letter-spacing:.03em;text-transform:uppercase;{{ y.activeStyle }};" style-hover="color:var(--fg-primary)">{{ y.label }}</button></sc-for><sc-if value="{{ draftTeamActive }}"><button sc-camel-on-click="{{ clearDraftTeam }}" style="cursor:pointer;padding:7px 12px;border-radius:4px;background:rgba(201,162,39,.12);border:1px solid rgba(201,162,39,.5);color:var(--gold);font-family:&quot;Inter&quot;, system-ui, -apple-system, sans-serif;font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase;">Team: {{ draftTeamLabel }} &#10005;</button></sc-if></div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px;">
           <sc-for list="{{ draftRoundTabs }}" as="r" hint-placeholder-count="6">
             <button sc-camel-on-click="{{ r.onSelect }}" style="display:flex;align-items:center;gap:7px;cursor:pointer;padding:9px 13px;border-radius:4px;background:var(--bg-surface);border:1px solid var(--border);color:var(--fg-secondary);{{ r.activeStyle }};" style-hover="color:var(--fg-primary)"><span style="font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:13px;letter-spacing:.03em;text-transform:uppercase;">{{ r.label }}</span><span style="font-size:11px;color:var(--fg-tertiary);{{ r.countColor }};" class="cffb-num">{{ r.count }}</span></button>
@@ -1459,7 +1450,7 @@ html,body{margin:0;padding:0}
                 <span style="font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:17px;line-height:1;color:var(--fg-secondary);color:{{ d.roundColor }};" class="cffb-num">{{ d.round }}</span>
                 <span class="alm-m-wrap" style="font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:18px;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ d.player }}</span>
                 <span style="justify-self:start;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:11px;line-height:1.2;letter-spacing:.06em;padding:2px 6px;border-radius:2px;background:var(--border-strong);background:{{ d.posBg }};color:var(--fg-primary);color:{{ d.posTxt }};">{{ d.pos }}</span>
-                <span style="display:flex;align-items:center;gap:8px;min-width:0;"><span style="display:inline-flex;align-items:stretch;flex:none;width:max-content;height:26px;"><span style="display:flex;align-items:center;padding:0 8px;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:12px;letter-spacing:.02em;white-space:nowrap;background:var(--border-strong);background:{{ d.schoolColor }};color:var(--fg-primary);color:{{ d.schoolTxt }};">{{ d.school }}</span></span></span>
+                <span style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;"><sc-for list="{{ d.schools }}" as="s" hint-placeholder-count="4"><span title="Filter by {{ s.name }}" sc-camel-on-click="{{ s.onSelect }}" style="width:22px;height:22px;flex:none;border-radius:50%;cursor:pointer;background:var(--border-strong);background:{{ s.color }};background-image:url({{ s.squareLogo }});background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)"></span></sc-for></span>
               </div>
             </sc-for>
             <sc-if value="{{ draftEmpty }}" hint-placeholder-val="{{ false }}">
@@ -1827,7 +1818,7 @@ class Component extends DCLogic {
     const D = window.CFFB_ALMANAC;
     const isMobile = this.state.w < 900;
     const base = { isMobile, isDesktop: !isMobile };
-    if (!D) return Object.assign(base, { navItems: [], founded: '—', seasonCount: '—', champ: {}, viewEyebrow: '', viewTitle: 'League Almanac', viewBlurb: '', vAllTime: true, hasSeries: false, kpis: [], allTime: [], trophyCase: [], yearTabs: [], season: {}, seasonRows: [], seasonAwards: [], bracket: { byes: [], quarters: [], semis: [], final: {} }, confStandings: [], poll: [], scatter: { points: [] }, teamScatter: { points: [] }, teamHonors: { nat: [], aa: [] }, teamTabs: [], teamCount: '', confFilters: [], teamQuery: '', teamEmpty: false, team: { kpis: [], seasons: [], rivals: [], rings: [] }, h2hCols: [], h2hRows: [], h2hNotes: [], managers: [], managerCols: [], managerNotes: [], allTimeCols: [], seasonCols: [], teamSeasonCols: [], ledgerCols: [], honorRows: [], aaTabs: [], aaConfName: '', aaAccent: 'var(--gold)', allAmerica: [], decorated: [], ledger: [], recordGroups: [], vDraft: false, draftRows: [], draftCols: [], draftRoundTabs: [], draftNotes: [], draftCount: '', draftEmpty: false, vBonus: false, bonusRows: [], bonusCols: [], payoutRows: [], payoutCols: [], bonusYearTabs: [], bonusTotals: {}, bonusNotes: [], bonusSpan: '', bonusRates: '', bonusPlaceholder: false, draftSchools: [], draftSchoolCols: [], draftSchoolTotals: {}, draftSchoolSpan: '', bigGameRows: [], bigGamesEmpty: true });
+    if (!D) return Object.assign(base, { navItems: [], founded: '—', seasonCount: '—', champ: {}, viewEyebrow: '', viewTitle: 'League Almanac', viewBlurb: '', vAllTime: true, hasSeries: false, kpis: [], allTime: [], trophyCase: [], yearTabs: [], season: {}, seasonRows: [], seasonAwards: [], bracket: { byes: [], quarters: [], semis: [], final: {} }, confStandings: [], poll: [], scatter: { points: [] }, teamScatter: { points: [] }, teamHonors: { nat: [], aa: [] }, teamTabs: [], teamCount: '', confFilters: [], teamQuery: '', teamEmpty: false, team: { kpis: [], seasons: [], rivals: [], rings: [] }, h2hCols: [], h2hRows: [], h2hNotes: [], managers: [], managerCols: [], managerNotes: [], allTimeCols: [], seasonCols: [], teamSeasonCols: [], ledgerCols: [], honorRows: [], aaTabs: [], aaConfName: '', aaAccent: 'var(--gold)', allAmerica: [], decorated: [], ledger: [], recordGroups: [], vDraft: false, draftRows: [], draftCols: [], draftRoundTabs: [], draftYearTabs: [], draftTeamActive: false, draftTeamLabel: "", clearDraftTeam: () => {}, draftNotes: [], draftCount: '', draftEmpty: false, vBonus: false, bonusRows: [], bonusCols: [], payoutRows: [], payoutCols: [], bonusYearTabs: [], bonusTotals: {}, bonusNotes: [], bonusSpan: '', bonusRates: '', bonusPlaceholder: false, draftSchools: [], draftSchoolCols: [], draftSchoolTotals: {}, draftSchoolSpan: '', bigGameRows: [], bigGamesEmpty: true });
 
     const T = D.teams, C = this.careers(D);
     const yearIdx = Math.min(this.state.year || D.seasons.length - 1, D.seasons.length - 1);
@@ -2295,20 +2286,7 @@ class Component extends DCLogic {
     let seriesVals = { hasSeries: false, seriesTitle: '', seriesSub: '', seriesAColor: 'var(--gold)', seriesPerspective: '', seriesChips: [], seriesGames: [], closeSeries: () => {} };
     if (sel2 && D.h2h[sel2.a] && D.h2h[sel2.a][sel2.b]) {
       const sa = sel2.a, sb = sel2.b, h = D.h2h[sa][sb];
-      const ii = D.order.indexOf(sa), jj = D.order.indexOf(sb);
-      let seed = Math.min(ii, jj) * 97 + Math.max(ii, jj) * 61 + 13;
-      const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-      const span = D.latest - D.founded + 1;
-      const slots = Array.from({ length: h.games }, (_, g) => g);
-      for (let k = slots.length - 1; k > 0; k--) { const m = Math.floor(rnd() * (k + 1)); const t2 = slots[k]; slots[k] = slots[m]; slots[m] = t2; }
-      const aWins = {}; slots.slice(0, h.w).forEach((s) => { aWins[s] = true; });
-      const games = Array.from({ length: h.games }, (_, g) => {
-        const winA = !!aWins[g];
-        const ws2 = 24 + Math.floor(rnd() * 21), ls2 = Math.max(3, ws2 - (1 + Math.floor(rnd() * 17)));
-        const winRank = rnd() < 0.5 ? 1 + Math.floor(rnd() * 25) : null;
-        const loseRank = rnd() < 0.35 ? 1 + Math.floor(rnd() * 25) : null;
-        return { year: D.founded + Math.floor(g * span / h.games), week: 1 + Math.floor(rnd() * 13), winA, winner: winA ? sa : sb, loser: winA ? sb : sa, ws: ws2, ls: ls2, winRank, loseRank };
-      });
+      const games = (D.games || []).map(function (s) { var p = String(s).split("|"); return { year: +p[0], week: +p[1], w: p[2], l: p[3], ws: +p[4], ls: +p[5] }; }).filter(function (gg) { return (gg.w === sa && gg.l === sb) || (gg.w === sb && gg.l === sa); }).sort(function (x, y) { return (x.year - y.year) || (x.week - y.week); }).map(function (gg) { var winA = gg.w === sa; return { year: gg.year, week: gg.week, winA: winA, winner: gg.w, loser: gg.l, ws: gg.ws, ls: gg.ls, winRank: null, loseRank: null }; });
       const lead2 = h.w === h.l ? 'Series tied ' + h.w + '-' + h.l : (h.w > h.l ? T[sa].abbr + ' leads ' + h.w + '-' + h.l : T[sb].abbr + ' leads ' + h.l + '-' + h.w);
       seriesVals = {
         hasSeries: true,
@@ -2319,7 +2297,7 @@ class Component extends DCLogic {
         seriesChips: games.map((g) => ({ label: g.winA ? 'W' : 'L', style: g.winA ? 'background:rgba(45,122,78,.65);' : 'background:rgba(184,69,69,.6);', title: g.year + ' Wk ' + g.week + ' \u00b7 ' + T[g.winner].abbr + ' ' + g.ws + '\u2013' + g.ls })),
         seriesGames: games.map((g) => ({
           year: g.year, week: g.week,
-          winAbbr: T[g.winner].abbr, loseAbbr: T[g.loser].abbr,
+          winLogo: T[g.winner].logo, loseLogo: T[g.loser].logo, winAbbr: T[g.winner].abbr, loseAbbr: T[g.loser].abbr,
           winRankStr: g.winRank ? '#' + g.winRank : '',
           loseRankStr: g.loseRank ? '#' + g.loseRank : '',
           winStyle: 'background:' + T[g.winner].color + ';color:' + T[g.winner].txt + ';',
@@ -2462,25 +2440,42 @@ class Component extends DCLogic {
     // --- Draft Picks: league players taken in rounds 1-5 of the NFL Draft ---
     const DP = (window.CFFB_DRAFT || {}).picks || [];
     const draftRound = this.state.draftRound || 'ALL';
-    const roundColors = { 1: 'var(--gold)', 2: 'var(--fg-primary)', 3: 'var(--fg-primary)', 4: 'var(--fg-secondary)', 5: 'var(--fg-secondary)' };
-    const draftRoundTabs = [['ALL', 'All rounds', DP.length]].concat([1, 2, 3, 4, 5].map((r) => [r, 'Round ' + r, DP.filter((p) => p.round === r).length])).map(([k, label, count]) => ({
-      label, count,
-      activeStyle: k === draftRound ? 'background:var(--bg-surface-elev);border:1px solid var(--border-strong);color:var(--fg-primary);' : '',
-      countColor: k === draftRound ? 'color:var(--gold);' : '',
-      onSelect: () => this.setState({ draftRound: k }),
-    }));
-    const draftShown = DP.filter((p) => draftRound === 'ALL' || p.round === draftRound).map((p) => ({
-      year: p.year, round: 'R' + p.round, pick: '#' + p.pick, player: p.player, pos: p.pos, posBg: (posColors[p.pos] || ['#2A2A2A'])[0], posTxt: (posColors[p.pos] || [, '#F5F5F5'])[1],
-      school: p.school, schoolName: p.schoolName, nfl: p.nfl,
-      schoolColor: p.schoolColor || '#2A2A2A', schoolTxt: p.schoolTxt || '#F5F5F5', schoolAccent: (D.confMeta[p.schoolConf] || {}).accent || '#3A3A3A',
-      roundColor: roundColors[p.round] || 'var(--fg-secondary)',
-      yearNum: p.year, roundNum: p.round, orderNum: (9999 - p.year) * 1000 + p.pick,
-    }));
+      const draftYear = this.state.draftYear || 'ALL';
+      const draftTeam = this.state.draftTeam || 'ALL';
+      const roundColors = { 1: 'var(--gold)', 2: 'var(--fg-primary)', 3: 'var(--fg-primary)', 4: 'var(--fg-secondary)', 5: 'var(--fg-secondary)' };
+      const dKey = (p) => p.year + '|' + p.round + '|' + p.pick + '|' + p.player;
+      const dUniq = (arr) => { var s = {}; arr.forEach((p) => { s[dKey(p)] = 1; }); return Object.keys(s).length; };
+      const dpYear = DP.filter((p) => draftYear === 'ALL' || String(p.year) === String(draftYear));
+      const dpYT = dpYear.filter((p) => draftTeam === 'ALL' || String(p.fid) === String(draftTeam));
+      const draftRoundTabs = [['ALL', 'All rounds', dUniq(dpYT)]].concat([1, 2, 3, 4, 5].map((r) => [r, 'Round ' + r, dUniq(dpYT.filter((p) => p.round === r))])).map((a) => ({
+        label: a[1], count: a[2],
+        activeStyle: a[0] === draftRound ? 'background:var(--bg-surface-elev);border:1px solid var(--border-strong);color:var(--fg-primary);' : '',
+        countColor: a[0] === draftRound ? 'color:var(--gold);' : '',
+        onSelect: () => this.setState({ draftRound: a[0] }),
+      }));
+      var dYears = {}; DP.forEach((p) => { dYears[p.year] = 1; });
+      const draftYearTabs = [['ALL', 'All years']].concat(Object.keys(dYears).map(Number).sort((x, y) => y - x).map((y) => [y, String(y)])).map((a) => ({
+        label: a[1],
+        activeStyle: String(a[0]) === String(draftYear) ? 'background:var(--bg-surface-elev);border:1px solid var(--border-strong);color:var(--fg-primary);' : '',
+        onSelect: () => this.setState({ draftYear: a[0] }),
+      }));
+      const draftTeamActive = draftTeam !== 'ALL';
+      const draftTeamLabel = draftTeamActive ? ((T[draftTeam] || {}).abbr || draftTeam) : '';
+      const clearDraftTeam = () => this.setState({ draftTeam: 'ALL' });
+      const dpVis = dpYT.filter((p) => draftRound === 'ALL' || p.round === draftRound);
+      const draftShown = (() => { var gm = {}; dpVis.forEach((p) => {
+          var key = dKey(p);
+          var grp = gm[key] || (gm[key] = { year: p.year, round: 'R' + p.round, pick: '#' + p.pick, player: p.player, pos: p.pos,
+            posBg: (posColors[p.pos] || ['#2A2A2A'])[0], posTxt: (posColors[p.pos] || [, '#F5F5F5'])[1], nfl: p.nfl,
+            roundColor: roundColors[p.round] || 'var(--fg-secondary)', yearNum: p.year, roundNum: p.round,
+            orderNum: (9999 - p.year) * 1000 + p.pick, schools: [] });
+          grp.schools.push({ abbr: p.school, name: p.schoolName, color: p.schoolColor || '#2A2A2A', txt: p.schoolTxt || '#F5F5F5', squareLogo: p.schoolSquareLogo || p.schoolLogo || '', onSelect: () => this.setState({ draftTeam: draftTeam === String(p.fid) ? 'ALL' : String(p.fid) }) });
+        }); return Object.keys(gm).map((k) => gm[k]); })();
     const draftDef = { k: 'orderNum', d: 1 };
     const draftCols = this.cols('draft', draftDef, [
       { label: 'Year', key: 'yearNum' }, { label: 'Rd', key: 'roundNum', dir: 1 },
       { label: 'Player', key: 'player', dir: 1 }, { label: 'Pos', key: 'pos', dir: 1 },
-      { label: 'School', key: 'schoolName', dir: 1 },
+      { label: 'Schools' },
     ]);
     const draftRows = this.sorted(draftShown, 'draft', draftDef);
     const bySchool = {};
@@ -2624,7 +2619,7 @@ class Component extends DCLogic {
       navItems, founded: D.founded, seasonCount: D.seasons.length, champ,
       viewEyebrow: meta[view][0], viewTitle: meta[view][1], viewBlurb: meta[view][2],
       vAllTime: view === 'alltime', vSeasons: view === 'seasons', vTeams: view === 'teams',
-      vH2H: view === 'h2h', h2hSeriesCol, vManagers: view === 'managers', vDraft: view === 'draft', vBonus: view === 'bonus', bonusRows, bonusCols, payoutRows, payoutCols, payoutGrid: 'minmax(var(--alm-name-w),1fr) repeat(' + (bonusYear === 'ALL' ? 3 : 2) + ',64px) 80px', payoutYrsDisplay: bonusYear === 'ALL' ? 'block' : 'none', bonusYearTabs, bonusYearValue: String(bonusYear), onBonusYearChange: (e) => { const v = e.target.value; this.setState({ bonusYear: v === 'ALL' ? 'ALL' : +v }); }, bonusTotals, bonusNotes, bonusSpan, bonusRates, bonusPlaceholder: !!BR.placeholder, draftRows, draftCols, draftRoundTabs, draftNotes, draftCount, draftEmpty: !draftRows.length, draftSchools, draftSchoolCols, draftSchoolTotals, draftSchoolSpan, vHonors: view === 'honors', teamLogoImg: team && (team.squareLogo || team.logo) ? React.createElement('img', { src: (team.squareLogo || team.logo), alt: '', style: { position: 'absolute', zIndex: 1, left: '24%', top: '50%', height: '190%', maxWidth: 'none', transform: 'translate(-50%,-42%)', pointerEvents: 'none', userSelect: 'none' } }) : null, recordsIcon: React.createElement('span', { key: view, style: { display: 'block', width: '100%', height: '100%' }, dangerouslySetInnerHTML: { __html: "<svg class=\"alm-ri\" viewBox=\"0 0 64 64\" width=\"100%\" height=\"100%\" fill=\"none\"><defs><linearGradient id=\"almRiG\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#E8C547\"/><stop offset=\".55\" stop-color=\"#C9A227\"/><stop offset=\"1\" stop-color=\"#8B6F1F\"/></linearGradient></defs><path d=\"M6 55h52\" stroke=\"#C9A227\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><path class=\"ln\" d=\"M6 24h52\" stroke=\"#8B6F1F\" stroke-width=\"1.5\"/><rect class=\"b b1\" x=\"11\" y=\"36\" width=\"11\" height=\"17\" rx=\"1.5\" fill=\"url(#almRiG)\" opacity=\".55\"/><rect class=\"b b2\" x=\"26.5\" y=\"28\" width=\"11\" height=\"25\" rx=\"1.5\" fill=\"url(#almRiG)\" opacity=\".8\"/><rect class=\"b b3\" x=\"42\" y=\"18\" width=\"11\" height=\"35\" rx=\"1.5\" fill=\"url(#almRiG)\"/><path class=\"st\" d=\"M47.5 3.5l1.9 4.6 4.6 1.9-4.6 1.9-1.9 4.6-1.9-4.6-4.6-1.9 4.6-1.9z\" fill=\"#E8C547\"/></svg>" } }), showYear: view === 'seasons' || view === 'honors', vRecords: view === 'records',
+      vH2H: view === 'h2h', h2hSeriesCol, vManagers: view === 'managers', vDraft: view === 'draft', vBonus: view === 'bonus', bonusRows, bonusCols, payoutRows, payoutCols, payoutGrid: 'minmax(var(--alm-name-w),1fr) repeat(' + (bonusYear === 'ALL' ? 3 : 2) + ',64px) 80px', payoutYrsDisplay: bonusYear === 'ALL' ? 'block' : 'none', bonusYearTabs, bonusYearValue: String(bonusYear), onBonusYearChange: (e) => { const v = e.target.value; this.setState({ bonusYear: v === 'ALL' ? 'ALL' : +v }); }, bonusTotals, bonusNotes, bonusSpan, bonusRates, bonusPlaceholder: !!BR.placeholder, draftRows, draftCols, draftRoundTabs, draftYearTabs, draftTeamActive, draftTeamLabel, clearDraftTeam, draftNotes, draftCount, draftEmpty: !draftRows.length, draftSchools, draftSchoolCols, draftSchoolTotals, draftSchoolSpan, vHonors: view === 'honors', teamLogoImg: team && (team.squareLogo || team.logo) ? React.createElement('img', { src: (team.squareLogo || team.logo), alt: '', style: { position: 'absolute', zIndex: 1, left: '24%', top: '50%', height: '190%', maxWidth: 'none', transform: 'translate(-50%,-42%)', pointerEvents: 'none', userSelect: 'none' } }) : null, recordsIcon: React.createElement('span', { key: view, style: { display: 'block', width: '100%', height: '100%' }, dangerouslySetInnerHTML: { __html: "<svg class=\"alm-ri\" viewBox=\"0 0 64 64\" width=\"100%\" height=\"100%\" fill=\"none\"><defs><linearGradient id=\"almRiG\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#E8C547\"/><stop offset=\".55\" stop-color=\"#C9A227\"/><stop offset=\"1\" stop-color=\"#8B6F1F\"/></linearGradient></defs><path d=\"M6 55h52\" stroke=\"#C9A227\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><path class=\"ln\" d=\"M6 24h52\" stroke=\"#8B6F1F\" stroke-width=\"1.5\"/><rect class=\"b b1\" x=\"11\" y=\"36\" width=\"11\" height=\"17\" rx=\"1.5\" fill=\"url(#almRiG)\" opacity=\".55\"/><rect class=\"b b2\" x=\"26.5\" y=\"28\" width=\"11\" height=\"25\" rx=\"1.5\" fill=\"url(#almRiG)\" opacity=\".8\"/><rect class=\"b b3\" x=\"42\" y=\"18\" width=\"11\" height=\"35\" rx=\"1.5\" fill=\"url(#almRiG)\"/><path class=\"st\" d=\"M47.5 3.5l1.9 4.6 4.6 1.9-4.6 1.9-1.9 4.6-1.9-4.6-4.6-1.9 4.6-1.9z\" fill=\"#E8C547\"/></svg>" } }), showYear: view === 'seasons' || view === 'honors', vRecords: view === 'records',
       kpis, allTime: allTimeSorted, allTimeCols, trophyCase, yearTabs, yearValue: yearIdx, onYearChange: (e) => this.setState({ year: +e.target.value }), season, seasonRows: seasonSorted, seasonCols, seasonAwards,
       bracket, confStandings, poll,
       teamSeasonCols: this.cols('teamSeasons', { k: 'yearNum', d: -1 }, [

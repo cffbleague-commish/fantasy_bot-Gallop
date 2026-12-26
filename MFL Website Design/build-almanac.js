@@ -368,6 +368,148 @@ if (scParts.length === 2) {
   console.warn('warn: scatter marker (top:{{ p.top }};">) not found/unique');
 }
 
+// (13) H2H SERIES PANEL -> REAL games + logos + tighter layout. The baked panel
+// FABRICATED the per-game scores/dates with a seeded RNG (the feed only had aggregate
+// H2H). The feed now ships a flat real-games list (D.games: "year|wk|wFID|lFID|wS|lS"),
+// so (a) replace the RNG block with a real filter for the selected pair, (b) add the two
+// teams' logos to each game row, (c) rebuild the row so the winner-logo / score / loser-logo
+// sit together (the old grid put a flexible spacer BETWEEN them -> "icons far apart").
+const beforeSeriesData = dcScriptNs;
+dcScriptNs = dcScriptNs.replace(
+  /const ii = D\.order\.indexOf\(sa\)[\s\S]*?const lead2 =/,
+  'const games = (D.games || []).map(function (s) { var p = String(s).split("|"); return { year: +p[0], week: +p[1], w: p[2], l: p[3], ws: +p[4], ls: +p[5] }; })'
+    + '.filter(function (gg) { return (gg.w === sa && gg.l === sb) || (gg.w === sb && gg.l === sa); })'
+    + '.sort(function (x, y) { return (x.year - y.year) || (x.week - y.week); })'
+    + '.map(function (gg) { var winA = gg.w === sa; return { year: gg.year, week: gg.week, winA: winA, winner: gg.w, loser: gg.l, ws: gg.ws, ls: gg.ls, winRank: null, loseRank: null }; });\n'
+    + '      const lead2 =');
+if (dcScriptNs === beforeSeriesData) console.warn('warn: H2H series real-games block not patched');
+
+// add each game's winner/loser LOGO to the series row objects
+const beforeSeriesLogo = dcScriptNs;
+dcScriptNs = dcScriptNs.replace(
+  'winAbbr: T[g.winner].abbr, loseAbbr: T[g.loser].abbr,',
+  'winLogo: T[g.winner].logo, loseLogo: T[g.loser].logo, winAbbr: T[g.winner].abbr, loseAbbr: T[g.loser].abbr,');
+if (dcScriptNs === beforeSeriesLogo) console.warn('warn: H2H series logo fields not patched');
+
+// rebuild the game row: year | Wk | [winLogo] score [loseLogo] grouped | (spacer) | W/L
+const seriesRow = '<div style="display:grid;grid-template-columns:52px 48px auto auto auto 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(42,42,42,.45);">'
+  + '<span style="font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:14px;color:var(--fg-secondary);" class="cffb-num">{{ g.year }}</span>'
+  + '<span style="font:600 10px/1 &quot;Inter&quot;, system-ui, -apple-system, sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-tertiary);" class="cffb-num">Wk {{ g.week }}</span>'
+  + almLogoSpan('g.winLogo', 20, 80)
+  + '<span style="font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:15px;text-align:center;white-space:nowrap;" class="cffb-num">{{ g.score }}</span>'
+  + '<span style="opacity:.6;display:inline-flex;align-items:center">' + almLogoSpan('g.loseLogo', 20, 80) + '</span>'
+  + '<span></span>'
+  + '<span style="text-align:right;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:13px;color:var(--fg-tertiary);color:{{ g.resColor }};">{{ g.res }}</span>'
+  + '</div>';
+const beforeSeriesTpl = xdcNs;
+xdcNs = xdcNs.replace(
+  /<div style="display:grid;grid-template-columns:48px 52px 34px auto minmax\(0,1fr\) auto 34px 34px;[\s\S]*?<\/div>/,
+  seriesRow);
+if (xdcNs === beforeSeriesTpl) console.warn('warn: H2H series row template not patched');
+else console.log('  H2H series panel -> real games + logos + tight layout');
+
+// (14) DRAFT PICKS -> one row per PLAYER with the schools that drafted them shown as
+// square-logo circles (like the Player Awards NFL-Draft module), instead of one row per
+// pick (a 12-copy league repeats each player up to 12x). GROUP the picks by player, collect
+// a `schools` list per player, and render each school as a 22px circle (square logo).
+const beforeDraftGroup = dcScriptNs;
+dcScriptNs = dcScriptNs.replace(
+  /const draftShown = DP\.filter\([\s\S]*?\}\)\);/,
+  'const draftShown = (function () {'
+    + ' var gm = {};'
+    + ' DP.filter(function (p) { return draftRound === "ALL" || p.round === draftRound; }).forEach(function (p) {'
+    + '   var key = p.year + "|" + p.round + "|" + p.pick + "|" + p.player;'
+    + '   var grp = gm[key] || (gm[key] = { year: p.year, round: "R" + p.round, pick: "#" + p.pick, player: p.player, pos: p.pos,'
+    + '     posBg: (posColors[p.pos] || ["#2A2A2A"])[0], posTxt: (posColors[p.pos] || [, "#F5F5F5"])[1], nfl: p.nfl,'
+    + '     roundColor: roundColors[p.round] || "var(--fg-secondary)", yearNum: p.year, roundNum: p.round,'
+    + '     orderNum: (9999 - p.year) * 1000 + p.pick, schools: [] });'
+    + '   grp.schools.push({ abbr: p.school, name: p.schoolName, color: p.schoolColor || "#2A2A2A", txt: p.schoolTxt || "#F5F5F5", squareLogo: p.schoolSquareLogo || p.schoolLogo || "" });'
+    + ' });'
+    + ' return Object.keys(gm).map(function (k) { return gm[k]; });'
+    + ' })();');
+if (dcScriptNs === beforeDraftGroup) console.warn('warn: draft grouping not patched');
+
+// The School column now holds multiple logos — relabel + make it non-sortable.
+dcScriptNs = dcScriptNs.replace("{ label: 'School', key: 'schoolName', dir: 1 },", "{ label: 'Schools' },");
+
+// Replace the single-school pill cell with wrapped square-logo circles (one per school).
+const beforeDraftCell = xdcNs;
+xdcNs = xdcNs.replace(
+  '<span style="display:flex;align-items:center;gap:8px;min-width:0;"><span style="display:inline-flex;align-items:stretch;flex:none;width:max-content;height:26px;"><span style="display:flex;align-items:center;padding:0 8px;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:12px;letter-spacing:.02em;white-space:nowrap;background:var(--border-strong);background:{{ d.schoolColor }};color:var(--fg-primary);color:{{ d.schoolTxt }};">{{ d.school }}</span></span></span>',
+  '<span style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;">'
+    + '<sc-for list="{{ d.schools }}" as="s" hint-placeholder-count="4">'
+    + '<span title="Filter by {{ s.name }}" sc-camel-on-click="{{ s.onSelect }}" style="width:22px;height:22px;flex:none;border-radius:50%;cursor:pointer;background:var(--border-strong);background:{{ s.color }};background-image:url({{ s.squareLogo }});background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)"></span>'
+    + '</sc-for></span>');
+if (xdcNs === beforeDraftCell) console.warn('warn: draft School cell not patched to circles');
+else console.log('  draft picks grouped by player + school square-logo circles');
+
+// (15) DRAFT filters: round-tab counts = UNIQUE PLAYERS (not total picks); add a YEAR
+// filter; clicking a school circle filters to that team's picks (toggle). Replaces the
+// whole builder head (draftRound..draftShown) with year+team+round filtering, unique
+// counts, a draftYearTabs list, a team-filter indicator, and per-school onSelect handlers.
+const beforeDraftBuild = dcScriptNs;
+dcScriptNs = dcScriptNs.replace(
+  /const draftRound = this\.state\.draftRound[\s\S]*?\}\)\(\);/,
+  "const draftRound = this.state.draftRound || 'ALL';\n"
+  + "      const draftYear = this.state.draftYear || 'ALL';\n"
+  + "      const draftTeam = this.state.draftTeam || 'ALL';\n"
+  + "      const roundColors = { 1: 'var(--gold)', 2: 'var(--fg-primary)', 3: 'var(--fg-primary)', 4: 'var(--fg-secondary)', 5: 'var(--fg-secondary)' };\n"
+  + "      const dKey = (p) => p.year + '|' + p.round + '|' + p.pick + '|' + p.player;\n"
+  + "      const dUniq = (arr) => { var s = {}; arr.forEach((p) => { s[dKey(p)] = 1; }); return Object.keys(s).length; };\n"
+  + "      const dpYear = DP.filter((p) => draftYear === 'ALL' || String(p.year) === String(draftYear));\n"
+  + "      const dpYT = dpYear.filter((p) => draftTeam === 'ALL' || String(p.fid) === String(draftTeam));\n"
+  + "      const draftRoundTabs = [['ALL', 'All rounds', dUniq(dpYT)]].concat([1, 2, 3, 4, 5].map((r) => [r, 'Round ' + r, dUniq(dpYT.filter((p) => p.round === r))])).map((a) => ({\n"
+  + "        label: a[1], count: a[2],\n"
+  + "        activeStyle: a[0] === draftRound ? 'background:var(--bg-surface-elev);border:1px solid var(--border-strong);color:var(--fg-primary);' : '',\n"
+  + "        countColor: a[0] === draftRound ? 'color:var(--gold);' : '',\n"
+  + "        onSelect: () => this.setState({ draftRound: a[0] }),\n"
+  + "      }));\n"
+  + "      var dYears = {}; DP.forEach((p) => { dYears[p.year] = 1; });\n"
+  + "      const draftYearTabs = [['ALL', 'All years']].concat(Object.keys(dYears).map(Number).sort((x, y) => y - x).map((y) => [y, String(y)])).map((a) => ({\n"
+  + "        label: a[1],\n"
+  + "        activeStyle: String(a[0]) === String(draftYear) ? 'background:var(--bg-surface-elev);border:1px solid var(--border-strong);color:var(--fg-primary);' : '',\n"
+  + "        onSelect: () => this.setState({ draftYear: a[0] }),\n"
+  + "      }));\n"
+  + "      const draftTeamActive = draftTeam !== 'ALL';\n"
+  + "      const draftTeamLabel = draftTeamActive ? ((T[draftTeam] || {}).abbr || draftTeam) : '';\n"
+  + "      const clearDraftTeam = () => this.setState({ draftTeam: 'ALL' });\n"
+  + "      const dpVis = dpYT.filter((p) => draftRound === 'ALL' || p.round === draftRound);\n"
+  + "      const draftShown = (() => { var gm = {}; dpVis.forEach((p) => {\n"
+  + "          var key = dKey(p);\n"
+  + "          var grp = gm[key] || (gm[key] = { year: p.year, round: 'R' + p.round, pick: '#' + p.pick, player: p.player, pos: p.pos,\n"
+  + "            posBg: (posColors[p.pos] || ['#2A2A2A'])[0], posTxt: (posColors[p.pos] || [, '#F5F5F5'])[1], nfl: p.nfl,\n"
+  + "            roundColor: roundColors[p.round] || 'var(--fg-secondary)', yearNum: p.year, roundNum: p.round,\n"
+  + "            orderNum: (9999 - p.year) * 1000 + p.pick, schools: [] });\n"
+  + "          grp.schools.push({ abbr: p.school, name: p.schoolName, color: p.schoolColor || '#2A2A2A', txt: p.schoolTxt || '#F5F5F5', squareLogo: p.schoolSquareLogo || p.schoolLogo || '', onSelect: () => this.setState({ draftTeam: draftTeam === String(p.fid) ? 'ALL' : String(p.fid) }) });\n"
+  + "        }); return Object.keys(gm).map((k) => gm[k]); })();");
+if (dcScriptNs === beforeDraftBuild) console.warn('warn: draft filters builder not patched');
+else console.log('  draft filters: unique-player counts + year filter + team click-to-filter');
+
+// (16) Insert the YEAR-tabs row + active-team-filter clear chip above the round tabs.
+const beforeDraftYearTpl = xdcNs;
+xdcNs = xdcNs.replace(
+  '<sc-if value="{{ vDraft }}" hint-placeholder-val="{{ false }}">',
+  '<sc-if value="{{ vDraft }}" hint-placeholder-val="{{ false }}">'
+    + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;">'
+    + '<sc-for list="{{ draftYearTabs }}" as="y" hint-placeholder-count="4">'
+    + '<button sc-camel-on-click="{{ y.onSelect }}" style="cursor:pointer;padding:7px 12px;border-radius:4px;background:var(--bg-surface);border:1px solid var(--border);color:var(--fg-secondary);font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:12px;letter-spacing:.03em;text-transform:uppercase;{{ y.activeStyle }};" style-hover="color:var(--fg-primary)">{{ y.label }}</button>'
+    + '</sc-for>'
+    + '<sc-if value="{{ draftTeamActive }}">'
+    + '<button sc-camel-on-click="{{ clearDraftTeam }}" style="cursor:pointer;padding:7px 12px;border-radius:4px;background:rgba(201,162,39,.12);border:1px solid rgba(201,162,39,.5);color:var(--gold);font-family:&quot;Inter&quot;, system-ui, -apple-system, sans-serif;font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase;">Team: {{ draftTeamLabel }} &#10005;</button>'
+    + '</sc-if>'
+    + '</div>');
+if (xdcNs === beforeDraftYearTpl) console.warn('warn: draft year-tabs row not inserted');
+
+// (17) Expose the new draft vars via the render's RETURN object + the pre-data placeholder
+// (the template can only read vars present there; otherwise the year sc-for renders nothing).
+const beforeDraftReturn = dcScriptNs;
+dcScriptNs = dcScriptNs
+  .replace('draftRoundTabs, draftNotes,',
+           'draftRoundTabs, draftYearTabs, draftTeamActive, draftTeamLabel, clearDraftTeam, draftNotes,')
+  .replace('draftRoundTabs: [], draftNotes: [],',
+           'draftRoundTabs: [], draftYearTabs: [], draftTeamActive: false, draftTeamLabel: "", clearDraftTeam: () => {}, draftNotes: [],');
+if (dcScriptNs === beforeDraftReturn) console.warn('warn: draft return/placeholder vars not added');
+
 // ---------------------------------------------------------------------------
 // Live data adapter (replaces the baked data <script src=UUID> blocks).
 // ---------------------------------------------------------------------------
