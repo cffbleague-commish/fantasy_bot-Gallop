@@ -510,6 +510,25 @@ dcScriptNs = dcScriptNs
            'draftRoundTabs: [], draftYearTabs: [], draftTeamActive: false, draftTeamLabel: "", clearDraftTeam: () => {}, draftNotes: [],');
 if (dcScriptNs === beforeDraftReturn) console.warn('warn: draft return/placeholder vars not added');
 
+// (18) Drop the redundant team NAME text (keep the logo) in three spots — the franchise
+// logo already identifies the team: (a) Playoff Bracket matchups + first-round byes — empty
+// the name text but keep its flex spacer so seed/score stay right-aligned; (b) Conference
+// Standings + (c) Big-Game records — remove the name span entirely (logo-only cell/column).
+const beforeDropNames = xdcNs;
+xdcNs = xdcNs
+  .split('{{ g.wName }}').join('')
+  .split('{{ g.lName }}').join('')
+  .split('{{ bracket.final.wName }}').join('')
+  .split('{{ bracket.final.lName }}').join('')
+  // byes: empty the name, keep the flex:1 spacer
+  .replace('text-overflow:ellipsis;">{{ b.name }}</span>', 'text-overflow:ellipsis;"></span>')
+  // conference standings: remove the name span (tag + logo remain)
+  .replace('<span style="display:block;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:15px;line-height:1.1;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ r.name }}</span>', '')
+  // big-game records: remove the name span (logo-only)
+  .replace('<span class="alm-m-hide" style="min-width:0;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:16px;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ r.name }}</span>', '');
+if (xdcNs === beforeDropNames) console.warn('warn: drop-team-names not applied');
+else console.log('  dropped team names (bracket / conf standings / big games)');
+
 // ---------------------------------------------------------------------------
 // Live data adapter (replaces the baked data <script src=UUID> blocks).
 // ---------------------------------------------------------------------------
