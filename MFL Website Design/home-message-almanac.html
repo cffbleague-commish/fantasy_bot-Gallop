@@ -2554,11 +2554,10 @@ class Component extends DCLogic {
         const k = row[0], p = purse[k]; if (!p) return;
         p.wins += row[1] * (RB.win || 0);
         const paid0 = p.finish + p.conf;
-        if (k === sn.champion) p.finish += RP.champion || 0;
-        else if (k === sn.runnerUp) p.finish += RP.runnerUp || 0;
-        else if (i < 6) p.finish += RP.playoffs || 0;
-        const cs = ((C[k] || {}).seasons || []).find((x) => x.year === sn.year);
-        if (cs && cs.confFinish === 1) p.conf += RP.confTitle || 0;
+        var rnk = i + 1, rtab = RP.rankTable || [];
+        if (rnk >= 1 && rnk <= rtab.length) p.finish += rtab[rnk - 1] || 0;
+        if ((sn.confGamers || []).indexOf(k) >= 0) p.conf += RP.confGame || 0;
+        if ((sn.confChamps || []).indexOf(k) >= 0) p.conf += RP.confTitle || 0;
         if (p.finish + p.conf > paid0) paidYrs[k] += 1;
       });
       ['heisman', 'obrien', 'walker', 'biletnikoff'].forEach((a) => { const w = (sn.awards[a] || [])[2]; if (purse[w]) purse[w].awards += RB[a] || 0; });
@@ -2586,7 +2585,7 @@ class Component extends DCLogic {
     const payoutCols = this.cols('payout', payoutDef, [
       { label: 'School', key: 'name', dir: 1 },
     ].concat(bonusYear === 'ALL' ? [{ label: 'Yrs Paid', key: 'paidNum', align: 'right' }] : [], [
-      { label: 'Finish', key: 'finishNum', align: 'right' }, { label: 'Conf', key: 'confNum', align: 'right' }, { label: 'Payouts', key: 'payoutNum', align: 'right', gold: true },
+      { label: 'Ranking', key: 'finishNum', align: 'right' }, { label: 'Conf', key: 'confNum', align: 'right' }, { label: 'Payouts', key: 'payoutNum', align: 'right', gold: true },
     ]));
     const purseRows = D.order.map((k) => Object.assign(purseCells(purse[k]), {
       abbr: T[k].abbr, logo: T[k].logo, name: T[k].name, color: T[k].color, txt: T[k].txt, accent: this.confAccent(k),

@@ -529,6 +529,25 @@ xdcNs = xdcNs
 if (xdcNs === beforeDropNames) console.warn('warn: drop-team-names not applied');
 else console.log('  dropped team names (bracket / conf standings / big games)');
 
+// (19) RECRUITING-$ PAYOUTS -> real league structure. The baked model paid champion/
+// runner-up/top-6/conf-finish. Replace with: a Top-25 RANKING payout from an explicit per-rank
+// table (RP.rankTable[finalRank-1] $, $0 beyond #25; standings index i is the final national
+// rank) that fills the "finish" bucket, plus CONFERENCE payouts into "conf" — confGame $ for
+// every team that played in a conf championship game + confTitle $ for each conference winner
+// (both from the feed's per-season confGamers/confChamps, derived from Round==="CCG" games).
+const beforePayout = dcScriptNs;
+dcScriptNs = dcScriptNs.replace(
+  /if \(k === sn\.champion\) p\.finish \+= RP\.champion \|\| 0;[\s\S]*?if \(cs && cs\.confFinish === 1\) p\.conf \+= RP\.confTitle \|\| 0;/,
+  'var rnk = i + 1, rtab = RP.rankTable || [];\n'
+  + '        if (rnk >= 1 && rnk <= rtab.length) p.finish += rtab[rnk - 1] || 0;\n'
+  + '        if ((sn.confGamers || []).indexOf(k) >= 0) p.conf += RP.confGame || 0;\n'
+  + '        if ((sn.confChamps || []).indexOf(k) >= 0) p.conf += RP.confTitle || 0;');
+if (dcScriptNs === beforePayout) console.warn('warn: payout computation not patched');
+
+// Relabel the payout column "Finish" -> "Ranking" (it is now the Top-25 ranking payout).
+dcScriptNs = dcScriptNs.replace("{ label: 'Finish', key: 'finishNum', align: 'right' }", "{ label: 'Ranking', key: 'finishNum', align: 'right' }");
+if (dcScriptNs !== beforePayout) console.log('  recruiting-$ payouts -> ranking + conference structure');
+
 // ---------------------------------------------------------------------------
 // Live data adapter (replaces the baked data <script src=UUID> blocks).
 // ---------------------------------------------------------------------------

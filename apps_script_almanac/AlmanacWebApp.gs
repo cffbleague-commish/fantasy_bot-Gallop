@@ -52,7 +52,15 @@ function almBonusRules() {
       walker: n(rd.nationalPositionValue, 5), biletnikoff: n(rd.nationalPositionValue, 5),
       allAmerica: n(rd.firstTeamAllConfValue, 5), draft: { 1: 5, 2: 4, 3: 3, 4: 2, 5: 1 }
     },
-    payout: { champion: 100, runnerUp: 50, playoffs: 10, confTitle: 20 }
+    // League payout structure: end-of-year Top-25 ranking payout (explicit per-rank table,
+    // rankTable[finalRank-1] in $; $0 beyond #25), plus a conference-championship-game
+    // play-in payout (confGame, both participants) and a conference-title payout (confTitle,
+    // the CCG winner). rankTable is the real (non-linear) bylaws scale.
+    payout: {
+      rankTable: [600, 300, 235, 200, 170, 150, 140, 135, 130, 125, 120, 115, 110, 105, 100,
+                  95, 90, 85, 80, 75, 70, 65, 60, 55, 50],
+      confGame: 50, confTitle: 50
+    }
   };
 }
 
@@ -375,6 +383,20 @@ function buildAlmanacPayload(overrideYear) {
   // a selected pair (the component filters this by the two FIDs). "year|week|wFID|lFID|wScore|lScore".
   const gamesFlat = games.map(function (gm) {
     return gm.year + "|" + gm.week + "|" + gm.wFid + "|" + gm.lFid + "|" + almRound1(gm.wScore) + "|" + almRound1(gm.lScore);
+  });
+
+  // Conference-championship-game participants + winners per season (Round === "CCG"), for the
+  // Recruiting-$ payout model: everyone who PLAYED in a conf game, and each conference winner.
+  const ccgByYear = {};
+  games.forEach(function (gm) {
+    if (gm.round !== "CCG") return;
+    const y = ccgByYear[gm.year] || (ccgByYear[gm.year] = { gamers: {}, champs: {} });
+    y.gamers[gm.wFid] = 1; y.gamers[gm.lFid] = 1; y.champs[gm.wFid] = 1;
+  });
+  seasons.forEach(function (s) {
+    const y = ccgByYear[s.year] || { gamers: {}, champs: {} };
+    s.confGamers = Object.keys(y.gamers);
+    s.confChamps = Object.keys(y.champs);
   });
 
   // ---- Rivalries ----
