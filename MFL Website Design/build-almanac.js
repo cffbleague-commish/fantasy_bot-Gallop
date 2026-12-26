@@ -548,6 +548,90 @@ if (dcScriptNs === beforePayout) console.warn('warn: payout computation not patc
 dcScriptNs = dcScriptNs.replace("{ label: 'Finish', key: 'finishNum', align: 'right' }", "{ label: 'Ranking', key: 'finishNum', align: 'right' }");
 if (dcScriptNs !== beforePayout) console.log('  recruiting-$ payouts -> ranking + conference structure');
 
+// (20) HONORS BY FRANCHISE table: the franchise logo already identifies the team, so drop
+// the redundant team-NAME column and move the "Franchise" header over the pill (logo) column.
+// (a) ledgerCols: remove the empty leading header so "Franchise" becomes the first (pill) col.
+const beforeLedgerCols = dcScriptNs;
+dcScriptNs = dcScriptNs.replace("{}, { label: 'Franchise', key: 'name', dir: 1 },", "{ label: 'Franchise', key: 'name', dir: 1 },");
+if (dcScriptNs === beforeLedgerCols) console.warn('warn: Honors-by-Franchise ledgerCols not patched');
+// (b) drop the 78px pill column from the grid (the name column, now flexible, becomes the pill
+// column) — appears 3x (all-conf span header, column header, body row).
+const beforeLedgerGrid = xdcNs;
+xdcNs = xdcNs.split('78px minmax(120px,1fr) 62px 62px 62px 62px 64px 64px 64px 66px')
+             .join('minmax(120px,1fr) 62px 62px 62px 62px 64px 64px 64px 66px');
+// (c) the "All-Conference" span-header spanned cols 7-9; after dropping a column it is 6-8.
+xdcNs = xdcNs.replace('grid-column:7 / span 3', 'grid-column:6 / span 3');
+// (d) remove the team-name span from the body row (logo-only, like patch #18).
+xdcNs = xdcNs.replace('<span style="font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:16px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ l.name }}</span>', '');
+if (xdcNs === beforeLedgerGrid) console.warn('warn: Honors-by-Franchise grid/name not patched');
+else console.log('  Honors by Franchise -> franchise header over pill, team name dropped');
+
+// (21) ALL-CONFERENCE (all-America) cards: (a) show the team's FRANCHISE LOGO instead of a
+// tiny abbr-text pill (the #5 logo rollout only matched `.abbr`, but slot() uses `.team`), and
+// (b) show each player's MFL profile photo. The feed now appends the headshot as the 4th
+// element of each all-conf tuple; slot() surfaces it as `.photo` (and the team logo as `.logo`).
+const beforeSlot = dcScriptNs;
+dcScriptNs = dcScriptNs
+  .replace("team: tm ? tm.abbr : p[2], posBg: pc[0]", "team: tm ? tm.abbr : p[2], logo: tm ? tm.logo : '', photo: p[3] || '', posBg: pc[0]")
+  .replace("team: '', posBg: '#2A2A2A'", "team: '', logo: '', photo: '', posBg: '#2A2A2A'");
+if (dcScriptNs === beforeSlot) console.warn('warn: all-conference slot() logo/photo fields not patched');
+// (a) swap each slot's abbr-text pill for the franchise logo (8 position cells). The accent
+// bar + a frame box were already stripped by patch #9, so match the bare wrapper + color span.
+const aaPillRe = /<span style="display:inline-flex;align-items:stretch;height:20px;[^"]*"><span style="[^"]*\{\{ (a\.\w+)\.color \}\};color:[^"]*\{\{ \1\.txt \}\};">\{\{ \1\.team \}\}<\/span><\/span>/g;
+const aaPillCount = (xdcNs.match(aaPillRe) || []).length;
+xdcNs = xdcNs.replace(aaPillRe, function (m, f) { return almLogoSpan(f + '.logo', 18, 72); });
+if (aaPillCount !== 8) console.warn('warn: all-conference logo pills matched ' + aaPillCount + ' (expected 8)');
+// (b) float each player's headshot above the position badge (sc-if hides it when no MFL photo).
+const aaPosRe = /<span style="font-family:&quot;Saira Condensed&quot;[^"]*font-size:10px;letter-spacing:\.06em;padding:2px 6px;border-radius:2px;background:var\(--border-strong\);background:\{\{ (a\.\w+)\.posBg \}\};color:var\(--fg-primary\);color:\{\{ \1\.posTxt \}\};">\{\{ \1\.pos \}\}<\/span>/g;
+const aaPosCount = (xdcNs.match(aaPosRe) || []).length;
+xdcNs = xdcNs.replace(aaPosRe, function (m, f) {
+  return '<sc-if value="{{ ' + f + '.photo }}"><span style="width:42px;height:42px;border-radius:50%;'
+    + 'background-image:url({{ ' + f + '.photo }});background-size:cover;background-position:center top;'
+    + 'box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);"></span></sc-if>' + m;
+});
+if (aaPosCount !== 8) console.warn('warn: all-conference player photos matched ' + aaPosCount + ' (expected 8)');
+else console.log('  all-conference cards -> franchise logos + player photos');
+
+// (22) DRAFT PICKS: show each drafted player's MFL profile photo next to their name. The feed
+// now carries pick.photo; thread it into the grouped row object and the player cell (kept as a
+// single grid item so the draft grid columns stay aligned).
+dcScriptNs = dcScriptNs.replace(
+  "pick: '#' + p.pick, player: p.player, pos: p.pos,\n            posBg:",
+  "pick: '#' + p.pick, player: p.player, pos: p.pos, photo: p.photo || '',\n            posBg:");
+const beforeDraftPhoto = xdcNs;
+xdcNs = xdcNs.replace(
+  '<span class="alm-m-wrap" style="font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:18px;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ d.player }}</span>',
+  '<span class="alm-m-wrap" style="display:flex;align-items:center;gap:8px;min-width:0;">'
+    + '<sc-if value="{{ d.photo }}"><span style="width:28px;height:28px;flex:none;border-radius:50%;'
+    + 'background-image:url({{ d.photo }});background-size:cover;background-position:center top;'
+    + 'box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)"></span></sc-if>'
+    + '<span style="font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:18px;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">{{ d.player }}</span>'
+    + '</span>');
+if (xdcNs === beforeDraftPhoto) console.warn('warn: draft player photo not patched');
+else console.log('  draft picks -> player headshots');
+
+// (23) HONORS national-award top strip (honorRows): (a) the team pill was turned into a logo
+// box by patch #5, but this builder sets `abbr` via a ternary so patch #5's script pass never
+// added a `logo` field -> the box rendered EMPTY. Supply `logo` (fixes the empty box) and the
+// winner's MFL `photo`. (b) float the player's headshot next to the name (like the all-America
+// cards + Schools Season Hardware). The cell `a` is [player, pos, fid, detail, photo].
+const beforeHonorsStrip = dcScriptNs;
+dcScriptNs = dcScriptNs.replace(
+  "nameColor: gold ? 'var(--gold)' : 'var(--fg-primary)', abbr: tm ? tm.abbr : a[2], color: tm ? tm.color : '#2A2A2A'",
+  "nameColor: gold ? 'var(--gold)' : 'var(--fg-primary)', logo: tm ? tm.logo : '', photo: a[4] || '', abbr: tm ? tm.abbr : a[2], color: tm ? tm.color : '#2A2A2A'");
+if (dcScriptNs === beforeHonorsStrip) console.warn('warn: honors-strip logo/photo fields not patched');
+const beforeHonorsTpl = xdcNs;
+xdcNs = xdcNs.replace(
+  '<span style="display:block;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:16px;line-height:1.1;text-transform:uppercase;color:var(--fg-primary);color:{{ c.nameColor }};">{{ c.name }}</span>',
+  '<span style="display:flex;align-items:center;gap:8px;min-width:0;">'
+    + '<sc-if value="{{ c.photo }}"><span style="width:34px;height:34px;flex:none;border-radius:50%;'
+    + 'background-image:url({{ c.photo }});background-size:cover;background-position:center top;'
+    + 'box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)"></span></sc-if>'
+    + '<span style="display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:&quot;Saira Condensed&quot;, &quot;Oswald&quot;, &quot;Bebas Neue&quot;, system-ui, sans-serif;font-weight:700;font-size:16px;line-height:1.1;text-transform:uppercase;color:var(--fg-primary);color:{{ c.nameColor }};">{{ c.name }}</span>'
+    + '</span>');
+if (xdcNs === beforeHonorsTpl) console.warn('warn: honors-strip player photo element not patched');
+else console.log('  honors national strip -> team logo fixed + player photos');
+
 // ---------------------------------------------------------------------------
 // Live data adapter (replaces the baked data <script src=UUID> blocks).
 // ---------------------------------------------------------------------------

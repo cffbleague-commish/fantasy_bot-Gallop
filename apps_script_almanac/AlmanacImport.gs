@@ -40,7 +40,7 @@ const ALM_HEADERS = {
                         "ConfWins", "ConfLosses", "DivWins", "DivLosses", "PF", "PA", "FinalRank", "Result",
                         "DivChamp", "TitleScore", "TitleOppFID", "Source", "UpdatedAt"],
   "Almanac_Honors":    ["Year", "Award", "Conference", "Player", "Position", "FID", "School", "Detail", "MFLID", "Source"],
-  "Almanac_Draft":     ["Year", "Round", "Pick", "Player", "Position", "FID", "School", "NFLTeam", "Source"],
+  "Almanac_Draft":     ["Year", "Round", "Pick", "Player", "Position", "FID", "School", "NFLTeam", "MFLID", "Source"],
   "Almanac_Bonus":     ["Year", "FID", "School", "WinsRD", "RivalryRD", "GameDayRD", "SchedulingRD",
                         "AwardsRD", "DraftCapRD", "PostseasonRD", "TotalRecRD", "DivPayout",
                         "ConfPayout", "RankPayout", "TotalPayout", "Source"],
@@ -324,7 +324,10 @@ function importSeasonFromWorkbook(year) {
     const round = almNumOrZero(g(["DraftRound"]));
     if (!round) return;
     const fid = almNormalizeId(g(["FranchiseID"])), meta = abbrName(fid);
-    draftRows.push([year, round, 0, String(g(["PlayerName"]) || ""), String(g(["Position"]) || ""), fid, meta.name, "", "CURRENT"]);
+    // TheoreticalDraft's PlayerID column is the MFL player ID (RookieLedger row[0]); carry
+    // it so the feed can build the player's headshot URL for the Draft Picks tab.
+    const mflId = String(g(["PlayerID", "MFL_Player_ID", "MFLID", "MFLPlayerID"]) || "").trim();
+    draftRows.push([year, round, 0, String(g(["PlayerName"]) || ""), String(g(["Position"]) || ""), fid, meta.name, "", mflId, "CURRENT"]);
   });
 
   // ---- Bonus (RecruitingDollars tab) ----

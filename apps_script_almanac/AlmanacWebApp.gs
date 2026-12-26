@@ -211,7 +211,9 @@ function buildAlmanacPayload(overrideYear) {
     const natKey = almNationalAwardKey(award);
     if (natKey) { H.national[natKey] = [player, pos, fid, detail, photo]; return; }
     const tier = almAllConfTier(award);
-    if (tier && ck) { const bt = H.conf[ck] || (H.conf[ck] = { 1: [], 2: [], 3: [] }); bt[tier].push([pos, player, fid]); }
+    // [pos, player, fid, photo] — the 4th element (headshot) lets the all-conference cards
+    // show the player's MFL profile picture, same as the national-award Season Hardware.
+    if (tier && ck) { const bt = H.conf[ck] || (H.conf[ck] = { 1: [], 2: [], 3: [] }); bt[tier].push([pos, player, fid, photo]); }
   });
 
   // Attach Coach-of-the-Year win counts to each team (0 if none) for the Coaches view.
@@ -416,9 +418,12 @@ function buildAlmanacPayload(overrideYear) {
     const t = teams[fid] || {};
     const round = almNumOrZero(g(["Round", "DraftRound"]));
     const pick = almNumOrZero(g(["Pick", "Overall", "OverallPick"]));
+    // Player headshot from the MFL player ID (protocol-relative, same as honors photos).
+    const mflId = String(g(["MFLID", "MFL_Player_ID", "MFL ID"]) || "").trim();
+    const photo = mflId ? "//www46.myfantasyleague.com/player_photos_2014/" + mflId + "_thumb.jpg" : "";
     return {
       year: Number(g(["Year"])), pick: pick, round: round || (pick ? Math.ceil(pick / 32) : 0),
-      player: String(g(["Player", "PlayerName"]) || ""), pos: String(g(["Position", "Pos"]) || ""),
+      player: String(g(["Player", "PlayerName"]) || ""), pos: String(g(["Position", "Pos"]) || ""), photo: photo,
       school: t.abbr || String(g(["Abbr", "School"]) || fid), schoolName: t.name || String(g(["School"]) || ""),
       schoolColor: t.color || "#2A2A2A", schoolTxt: t.txt || "#F5F5F5",
       schoolSquareLogo: t.squareLogo || "", schoolLogo: t.logo || "", fid: fid,
