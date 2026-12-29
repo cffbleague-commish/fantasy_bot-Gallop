@@ -47,11 +47,12 @@ Every season's data comes from **one** of two places:
 
 ### How THIS league's years break down
 
-| Year | Standings / Games / Bonus | Honors / Draft |
-|---|---|---|
-| **2026** | Main workbook | Main workbook |
-| **2025** | **Old 2025 sheet** (legacy) | Main workbook |
-| **2021–2024** | **Old sheets** (legacy) | *not available (never automated)* |
+| Year | Standings / Games / Bonus | Honors | Draft |
+|---|---|---|---|
+| **2026** | Main workbook | Main workbook | Main workbook |
+| **2025** | **Old 2025 sheet** (legacy) | Main workbook | Main workbook |
+| **2022–2024** | **Old sheets** (legacy) | *not available (never automated)* | **Player Awards sheet** (legacy, see Step 2b) |
+| **2021** | **Old sheet** (legacy) | *not available* | *not available (no per-player list)* |
 
 2025 is "hybrid" and **just works**: the workbook import fills Honors/Draft, the
 legacy import fills Seasons/Games/Bonus — different tabs, no conflict.
@@ -103,13 +104,36 @@ Then run **`showLegacySheetIds`** to confirm, and **`importAllLegacySeasons`** �
 (or one at a time: `importLegacy2021`, `importLegacy2022`, …). Only configure years that
 live in the old sheets, not your main workbook.
 
+### Step 2b — old NFL draft picks (2022–2024, from the Player Awards sheets)
+
+Pre-automation **draft picks** are not in the League Sheets — they live on the
+**"School Legend"** tab of the separate **"CFFB Player Awards &lt;year&gt;"** Google
+Sheets (columns *Graduating Players (Rd)* and *Early Declare Player (Rd)*). Player
+**position + image** are joined from that file's *Player Database* tab.
+
+Set each year's Player-Awards sheet ID as a **script property** `ALMANAC_AWARDS_<year>`
+(Project Settings → Script properties), **or** paste into `AWARDS_SHEET_IDS` at the top
+of `AlmanacImport.gs` and run **`saveAwardsSheetIds`** once. Then run
+**`importAllLegacyDrafts`** (or `importLegacyDraft2022` / `2023` / `2024`).
+
+Each drafted player's name is matched (by normalized name) against the main workbook's
+**RookieLedger** + **PlayerCopies** tabs to recover the **MFL player ID**, so the home page
+shows the normal **MFL headshot** (same as current-year picks). Position comes from that
+record or the Player Awards *Player Database* tab; the Player Database's external image is a
+**fallback photo** only for players whose name doesn't resolve to an MFL ID. The import log
+reports how many picks matched (`… with MFL ID …`).
+
+> **2021 draft is not available** — its Player Awards file has only a numeric "Draft
+> Capital" total, no per-player list. Legacy picks also have **no overall pick # or NFL team**
+> (not needed).
+
 ### Step 3 — verify
 
 - Run **`showAlmanacStatus`** → the Execution Log prints a per-year/source table
   (Teams, Games, Champion, Honors?, Draft?, Bonus?). You want:
   - 2026 → games + honors + draft
   - 2025 → games (legacy) **and** honors + draft (workbook)
-  - 2021–2024 → games, but no honors/draft
+  - 2022–2024 → games + draft (legacy, via Player Awards); 2021 → games only
 - Run **`testBuildAlmanacPayload`** → logs section counts + payload size.
 
 ---
@@ -152,6 +176,11 @@ The old-sheet / legacy process is a **one-time backfill for 2021–2025** only.
 | `showLegacySheetIds` | Log the currently configured legacy sheet IDs. |
 | `importAllLegacySeasons` | Import every old sheet whose ID is configured (script property or const). |
 | `importLegacy2021` … `importLegacy2025` | Import one old sheet. |
+| `saveAwardsSheetIds` | Copy IDs pasted into `AWARDS_SHEET_IDS` into persistent script properties (one-time). |
+| `setAwardsSheetId` | Set one year's Player-Awards sheet ID as a script property (edit args, run once). |
+| `showAwardsSheetIds` | Log the configured Player-Awards (legacy-draft) sheet IDs. |
+| `importAllLegacyDrafts` | Import old NFL draft picks (2022–2024) from the Player Awards School Legend tabs. |
+| `importLegacyDraft2022` … `2024` | Import one year's legacy draft picks. |
 | `showAlmanacStatus` | Print what's imported (reads `Almanac_Index`). |
 | `testBuildAlmanacPayload` | Dry-run the feed; log counts + byte size. |
 | `clearAlmanacCache` | Drop the cached feed (also happens automatically on import). |

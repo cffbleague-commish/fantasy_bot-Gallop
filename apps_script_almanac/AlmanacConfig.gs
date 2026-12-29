@@ -22,7 +22,9 @@ const ALM_CONFIG = {
     conferenceStandings:  "ConferenceStandings",
     awards:               "Awards",
     theoreticalDraft:     "TheoreticalDraft",
-    recruitingDollars:    "RecruitingDollars"
+    recruitingDollars:    "RecruitingDollars",
+    rookieLedger:         "RookieLedger",
+    playerCopies:         "PlayerCopies"
   },
   // Recruiting-$ / payout RULE rates (mirror main Config.gs getConfig().recruitingDollars).
   recruitingDollars: {

@@ -418,9 +418,12 @@ function buildAlmanacPayload(overrideYear) {
     const t = teams[fid] || {};
     const round = almNumOrZero(g(["Round", "DraftRound"]));
     const pick = almNumOrZero(g(["Pick", "Overall", "OverallPick"]));
-    // Player headshot from the MFL player ID (protocol-relative, same as honors photos).
+    // Player headshot: the MFL player ID wins (consistent MFL headshot, current + legacy).
+    // The explicit Photo URL (an external Player-Database image) is only a fallback for legacy
+    // picks whose name didn't resolve to an MFL ID. Both protocol-relative.
     const mflId = String(g(["MFLID", "MFL_Player_ID", "MFL ID"]) || "").trim();
-    const photo = mflId ? "//www46.myfantasyleague.com/player_photos_2014/" + mflId + "_thumb.jpg" : "";
+    const photoDirect = almImgurDirect(String(g(["Photo"]) || ""));
+    const photo = mflId ? "//www46.myfantasyleague.com/player_photos_2014/" + mflId + "_thumb.jpg" : photoDirect;
     return {
       year: Number(g(["Year"])), pick: pick, round: round || (pick ? Math.ceil(pick / 32) : 0),
       player: String(g(["Player", "PlayerName"]) || ""), pos: String(g(["Position", "Pos"]) || ""), photo: photo,

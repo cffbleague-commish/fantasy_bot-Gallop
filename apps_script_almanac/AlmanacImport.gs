@@ -40,7 +40,7 @@ const ALM_HEADERS = {
                         "ConfWins", "ConfLosses", "DivWins", "DivLosses", "PF", "PA", "FinalRank", "Result",
                         "DivChamp", "TitleScore", "TitleOppFID", "Source", "UpdatedAt"],
   "Almanac_Honors":    ["Year", "Award", "Conference", "Player", "Position", "FID", "School", "Detail", "MFLID", "Source"],
-  "Almanac_Draft":     ["Year", "Round", "Pick", "Player", "Position", "FID", "School", "NFLTeam", "MFLID", "Source"],
+  "Almanac_Draft":     ["Year", "Round", "Pick", "Player", "Position", "FID", "School", "NFLTeam", "MFLID", "Photo", "Source"],
   "Almanac_Bonus":     ["Year", "FID", "School", "WinsRD", "RivalryRD", "GameDayRD", "SchedulingRD",
                         "AwardsRD", "DraftCapRD", "PostseasonRD", "TotalRecRD", "DivPayout",
                         "ConfPayout", "RankPayout", "TotalPayout", "Source"],
@@ -186,6 +186,255 @@ function importLegacy2023() { importLegacySeason(2023, getLegacySheetIds()["2023
 function importLegacy2024() { importLegacySeason(2024, getLegacySheetIds()["2024"]); }
 function importLegacy2025() { importLegacySeason(2025, getLegacySheetIds()["2025"]); }
 
+// ============================================================================
+// LEGACY DRAFT IMPORTER (from the "CFFB Player Awards <year>" Google Sheets)
+// ============================================================================
+//
+// Old-year NFL draft picks are NOT in the legacy League Sheets — they live on the
+// "School Legend" tab of the separate "CFFB Player Awards <year>" sheets, in the
+// "Graduating Players (Rd)" and "Early Declare Player (Rd)" columns. Each cell is a
+// newline list of "PlayerName (Round)" (round is a digit "(2)" in 2023/2024 or an
+// ordinal "(2nd)" in 2022). In a 12-copy league the same NFL player appears under many
+// schools, which is exactly what the feed's group-by-player draft view expects.
+//
+// Player POSITION + a player image come from the same file's "Player Database" tab
+// (Player -> Position -> ID/image URL). There is NO overall pick #, NO NFL team, and NO
+// MFL player ID in these files, so those stay blank (the image fills the Photo column).
+//
+// 2021's Player Awards file has NO per-player draft list (only a numeric Draft Capital
+// total), so 2021 draft cannot be backfilled from it. 2025 draft comes from the main
+// workbook (importSeasonFromWorkbook), so legacy draft covers 2022-2024.
+//
+// Source IDs are script properties ALMANAC_AWARDS_<year> (persist across code re-pastes),
+// set the same two ways as the legacy League Sheets — Project Settings, or paste into
+// AWARDS_SHEET_IDS below and run saveAwardsSheetIds().
+const ALM_AWARDS_PREFIX = "ALMANAC_AWARDS_";
+
+// Bulk-entry helper only. Leave blank once saved to script properties.
+const AWARDS_SHEET_IDS = {
+  2022: "", 2023: "", 2024: ""
+};
+
+/** One-time: copy any non-blank AWARDS_SHEET_IDS entries into script properties. */
+function saveAwardsSheetIds() {
+  const props = PropertiesService.getScriptProperties();
+  let n = 0;
+  Object.keys(AWARDS_SHEET_IDS).forEach(function (y) {
+    const id = String(AWARDS_SHEET_IDS[y] || "").trim();
+    if (id) { props.setProperty(ALM_AWARDS_PREFIX + y, id); n++; }
+  });
+  Logger.log("Saved " + n + " Player-Awards sheet ID(s) to script properties. Run showAwardsSheetIds() to verify.");
+}
+
+/** Set one year's Player-Awards sheet ID as a script property (edit the args, run once). */
+function setAwardsSheetId(year, id) {
+  if (!year || !id) throw new Error("Usage: setAwardsSheetId(2023, '<sheetId>')");
+  PropertiesService.getScriptProperties().setProperty(ALM_AWARDS_PREFIX + Number(year), String(id).trim());
+  Logger.log("Set " + ALM_AWARDS_PREFIX + year + ".");
+}
+
+/** Read all configured Player-Awards sheet IDs: script properties win; const is a fallback. */
+function getAwardsSheetIds() {
+  const out = {};
+  Object.keys(AWARDS_SHEET_IDS).forEach(function (y) {
+    const id = String(AWARDS_SHEET_IDS[y] || "").trim();
+    if (id) out[String(y)] = id;
+  });
+  const props = PropertiesService.getScriptProperties().getProperties();
+  Object.keys(props).forEach(function (k) {
+    if (k.indexOf(ALM_AWARDS_PREFIX) !== 0) return;
+    const id = String(props[k] || "").trim();
+    if (id) out[k.slice(ALM_AWARDS_PREFIX.length)] = id;   // property overrides const
+  });
+  return out;
+}
+
+/** Log the currently configured Player-Awards sheet IDs. */
+function showAwardsSheetIds() {
+  const m = getAwardsSheetIds(), ks = Object.keys(m).sort();
+  if (!ks.length) { Logger.log("No Player-Awards sheet IDs set (no ALMANAC_AWARDS_* properties and AWARDS_SHEET_IDS blank)."); return; }
+  Logger.log("Configured Player-Awards (legacy draft) seasons:");
+  ks.forEach(function (y) { Logger.log("  " + y + " -> " + m[y]); });
+}
+
+/** Import every legacy-draft year that has a Player-Awards ID configured. */
+function importAllLegacyDrafts() {
+  ensureAlmanacTabs();
+  const ids = getAwardsSheetIds(), done = [];
+  Object.keys(ids).sort().forEach(function (y) { importLegacyDraft(Number(y), ids[y]); done.push(y); });
+  if (!done.length) throw new Error("No Player-Awards sheet IDs configured. Add ALMANAC_AWARDS_<year> script " +
+    "properties (Project Settings), or fill AWARDS_SHEET_IDS and run saveAwardsSheetIds() first.");
+  Logger.log("Legacy draft imported: " + done.join(", "));
+}
+
+// Per-year one-click wrappers.
+function importLegacyDraft2022() { importLegacyDraft(2022, getAwardsSheetIds()["2022"]); }
+function importLegacyDraft2023() { importLegacyDraft(2023, getAwardsSheetIds()["2023"]); }
+function importLegacyDraft2024() { importLegacyDraft(2024, getAwardsSheetIds()["2024"]); }
+
+/**
+ * Import one legacy year's NFL draft picks from its "CFFB Player Awards" Google Sheet.
+ * Reads the "School Legend" tab's Graduating / Early-Declare player columns, resolves each
+ * school to a FID, joins the "Player Database" tab for position + image, and writes
+ * Almanac_Draft rows tagged LEGACY:<year> (idempotent by year+source).
+ */
+function importLegacyDraft(year, awardsSheetId) {
+  ensureAlmanacTabs();
+  year = Number(year);
+  if (!awardsSheetId) throw new Error("Pass the Player-Awards Google Sheet ID for " + year +
+    " (set ALMANAC_AWARDS_" + year + ", or AWARDS_SHEET_IDS + saveAwardsSheetIds()).");
+
+  const ss = SpreadsheetApp.openById(awardsSheetId);
+  const legend = almReadSchoolLegendTab(ss);
+  if (!legend) throw new Error("'School Legend' tab not found in the Player-Awards sheet for " + year);
+
+  const franchises = almReadFranchiseLookup();
+  const src = "LEGACY:" + year;
+
+  // School -> FID: prefer this year's era-accurate identity (Almanac_Teams, written by
+  // importLegacySeason) then fall back to the live FranchiseLookup. Match by abbr first
+  // (most stable across renames), then by full school name.
+  const abbrToFid = {}, nameToFid = {};
+  const teamsTab = almReadAlmTab("Almanac_Teams");
+  teamsTab.rows.forEach(function (row) {
+    const g = almCell(row, teamsTab.idx);
+    if (Number(g(["Year"])) !== year) return;
+    const fid = almNormalizeId(g(["FID", "FranchiseID"]));
+    if (!fid) return;
+    const ab = String(g(["Abbr", "Abbreviation"]) || "").trim().toUpperCase();
+    const nm = String(g(["TeamName", "School", "Name"]) || "").trim().toLowerCase();
+    if (ab && !abbrToFid[ab]) abbrToFid[ab] = fid;
+    if (nm && !nameToFid[nm]) nameToFid[nm] = fid;
+  });
+  Object.keys(franchises).forEach(function (fid) {
+    const m = franchises[fid] || {};
+    const ab = String(m.abbr || "").trim().toUpperCase(), nm = String(m.name || "").trim().toLowerCase();
+    if (ab && !abbrToFid[ab]) abbrToFid[ab] = fid;
+    if (nm && !nameToFid[nm]) nameToFid[nm] = fid;
+  });
+
+  const playerInfo = almReadPlayerDatabase(ss);   // name(norm) -> { pos, photo } (fallback image)
+  const mflByName = almReadNameToMflId();         // name(norm) -> { mflId, pos } (MAIN workbook)
+
+  // Locate the Graduating / Early-Declare PLAYER columns by header (positions drift year to
+  // year). Require "Player" so we don't grab the "Graduating/Early Declare Draft Capital"
+  // numeric columns that share the same prefix.
+  const hdrKeys = Object.keys(legend.idx);
+  const gradKey = hdrKeys.filter(function (k) { return /graduat/i.test(k) && /player/i.test(k); })[0];
+  const earlyKey = hdrKeys.filter(function (k) { return /declare/i.test(k) && /player/i.test(k); })[0];
+  if (!gradKey && !earlyKey) throw new Error("No 'Graduating Players'/'Early Declare Player' columns on the " +
+    year + " School Legend tab (2021 has only a numeric Draft Capital total — no per-player list).");
+
+  const draftRows = [];
+  let unresolved = 0;
+  legend.rows.forEach(function (row) {
+    const g = almCell(row, legend.idx);
+    const school = String(g(["School"]) || "").trim();
+    const abbr = String(g(["Abbreviation", "Abbr"]) || "").trim().toUpperCase();
+    if (!school && !abbr) return;
+    const fid = (abbr && abbrToFid[abbr]) || (school && nameToFid[school.toLowerCase()]) || "";
+    if (!fid) { unresolved++; return; }
+    [gradKey, earlyKey].forEach(function (key) {
+      if (!key) return;
+      String(g([key]) || "").split(/\r?\n/).forEach(function (entry) {
+        entry = entry.trim();
+        if (!entry) return;
+        // "Player Name (2)" or "Player Name (2nd)" -> player + round digit.
+        const m = entry.match(/^(.+?)\s*\((\d+)\s*(?:st|nd|rd|th)?\)\s*$/i);
+        if (!m) return;
+        const player = m[1].trim(), round = Number(m[2]);
+        if (!player || !round) return;
+        const key = almNormName(player);
+        const mfl = mflByName[key] || {}, pdb = playerInfo[key] || {};
+        // Prefer the MFL player ID (-> consistent MFL headshot on the home page). Position
+        // from the MFL-side record, else the Player Database. The external Player-Database
+        // image is only a FALLBACK photo for players with no resolved MFL ID.
+        const mflId = mfl.mflId || "";
+        const pos = mfl.pos || pdb.pos || "";
+        const photo = mflId ? "" : (pdb.photo || "");
+        draftRows.push([year, round, 0, player, pos, fid, school, "", mflId, photo, src]);
+      });
+    });
+  });
+
+  almUpsert("Almanac_Draft", draftRows, year, src);
+  rebuildAlmanacIndex();
+  clearAlmanacCache();
+  const withPos = draftRows.filter(function (r) { return r[4]; }).length;
+  const withMfl = draftRows.filter(function (r) { return r[8]; }).length;
+  const withImg = draftRows.filter(function (r) { return r[9]; }).length;
+  Logger.log("Legacy draft " + year + " (" + src + "): " + draftRows.length + " picks (" + withPos +
+    " with position, " + withMfl + " with MFL ID, " + withImg + " fallback-image only)" +
+    (unresolved ? ", " + unresolved + " schools unresolved" : "") + ".");
+}
+
+/**
+ * Build a player-name -> { mflId, pos } map from the MAIN workbook so legacy draft picks
+ * (which carry only a name) can resolve an MFL player ID -> an MFL headshot on the home page.
+ * Reads RookieLedger (historical rookie list; the drafted players were all rookies once) and
+ * PlayerCopies (the live copy roster) and unions them, keyed by normalized name.
+ */
+function almReadNameToMflId() {
+  const map = {};
+  const add = function (tabName) {
+    const t = almReadMainTab(tabName);
+    t.rows.forEach(function (row) {
+      const g = almCell(row, t.idx);
+      const name = String(g(["PlayerName", "Player", "Name"]) || "").trim();
+      const mflId = String(g(["MFL_Player_ID", "MFLID", "MFL Player ID", "MFLPlayerID", "PlayerID"]) || "").trim();
+      if (!name || !mflId) return;
+      const k = almNormName(name);
+      if (!map[k]) map[k] = { mflId: mflId, pos: String(g(["Position", "Pos"]) || "").trim() };
+      else if (!map[k].pos) map[k].pos = String(g(["Position", "Pos"]) || "").trim();
+    });
+  };
+  add(ALM_CONFIG.mainSheets.rookieLedger);   // historical rookies (best coverage of draftees)
+  add(ALM_CONFIG.mainSheets.playerCopies);   // live copy roster (supplement)
+  return map;
+}
+
+/** Read the "School Legend" tab, locating the header row by its School + Abbreviation cells. */
+function almReadSchoolLegendTab(ss) {
+  const sheet = ss.getSheetByName("School Legend");
+  if (!sheet || sheet.getLastRow() < 2) return null;
+  const data = sheet.getDataRange().getValues();
+  let hr = -1;
+  for (let i = 0; i < Math.min(5, data.length); i++) {
+    const r = data[i].map(String);
+    if (r.indexOf("School") >= 0 && r.indexOf("Abbreviation") >= 0) { hr = i; break; }
+  }
+  if (hr < 0) hr = 0;
+  return { idx: almHeaderIndexMap(data[hr].map(String)), rows: data.slice(hr + 1) };
+}
+
+/** Read the "Player Database" tab into name(lower) -> { pos, photo(protocol-relative) }. */
+function almReadPlayerDatabase(ss) {
+  const map = {};
+  const sheet = ss.getSheetByName("Player Database");
+  if (!sheet || sheet.getLastRow() < 2) return map;
+  const data = sheet.getDataRange().getValues();
+  const idx = almHeaderIndexMap(data[0].map(String));
+  data.slice(1).forEach(function (row) {
+    const g = almCell(row, idx);
+    const name = String(g(["Player", "PlayerName", "Name"]) || "").trim();
+    if (!name) return;
+    const pos = String(g(["Position", "Pos"]) || "").trim();
+    let img = String(g(["ID", "Image", "Photo", "URL", "Headshot"]) || "").trim();
+    img = /^https?:\/\//i.test(img) ? almImgurDirect(img) : "";   // only accept real image URLs
+    const k = almNormName(name);
+    if (!map[k]) map[k] = { pos: pos, photo: img };
+  });
+  return map;
+}
+
+/** Normalize a player name for joining across tabs: drop punctuation + Jr/Sr/III suffixes. */
+function almNormName(s) {
+  return String(s || "").toLowerCase()
+    .replace(/[.'`,]/g, "")
+    .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
+    .replace(/\s+/g, " ").trim();
+}
+
 /** Print what's currently imported (reads the Almanac_Index tab) — a quick sanity check. */
 function showAlmanacStatus() {
   rebuildAlmanacIndex();
@@ -327,7 +576,7 @@ function importSeasonFromWorkbook(year) {
     // TheoreticalDraft's PlayerID column is the MFL player ID (RookieLedger row[0]); carry
     // it so the feed can build the player's headshot URL for the Draft Picks tab.
     const mflId = String(g(["PlayerID", "MFL_Player_ID", "MFLID", "MFLPlayerID"]) || "").trim();
-    draftRows.push([year, round, 0, String(g(["PlayerName"]) || ""), String(g(["Position"]) || ""), fid, meta.name, "", mflId, "CURRENT"]);
+    draftRows.push([year, round, 0, String(g(["PlayerName"]) || ""), String(g(["Position"]) || ""), fid, meta.name, "", mflId, "", "CURRENT"]);
   });
 
   // ---- Bonus (RecruitingDollars tab) ----
