@@ -346,13 +346,12 @@ function importLegacyDraft(year, awardsSheetId) {
         if (!player || !round) return;
         const key = almNormName(player);
         const mfl = mflByName[key] || {}, pdb = playerInfo[key] || {};
-        // Prefer the MFL player ID (-> consistent MFL headshot on the home page). Position
-        // from the MFL-side record, else the Player Database. The external Player-Database
-        // image is only a FALLBACK photo for players with no resolved MFL ID.
+        // MFL player ID -> the standard MFL headshot on the home page (consistent with current
+        // years). Position from the MFL-side record, else the Player Database. No external
+        // image: an unmatched player gets no photo (a wrong image is worse than none).
         const mflId = mfl.mflId || "";
         const pos = mfl.pos || pdb.pos || "";
-        const photo = mflId ? "" : (pdb.photo || "");
-        draftRows.push([year, round, 0, player, pos, fid, school, "", mflId, photo, src]);
+        draftRows.push([year, round, 0, player, pos, fid, school, "", mflId, "", src]);
       });
     });
   });
@@ -362,9 +361,8 @@ function importLegacyDraft(year, awardsSheetId) {
   clearAlmanacCache();
   const withPos = draftRows.filter(function (r) { return r[4]; }).length;
   const withMfl = draftRows.filter(function (r) { return r[8]; }).length;
-  const withImg = draftRows.filter(function (r) { return r[9]; }).length;
   Logger.log("Legacy draft " + year + " (" + src + "): " + draftRows.length + " picks (" + withPos +
-    " with position, " + withMfl + " with MFL ID, " + withImg + " fallback-image only)" +
+    " with position, " + withMfl + " with MFL ID)" +
     (unresolved ? ", " + unresolved + " schools unresolved" : "") + ".");
 }
 
@@ -427,12 +425,20 @@ function almReadPlayerDatabase(ss) {
   return map;
 }
 
-/** Normalize a player name for joining across tabs: drop punctuation + Jr/Sr/III suffixes. */
+/**
+ * Canonical player-name key for joining across tabs. ORDER-INDEPENDENT: MFL stores names
+ * "Last, First" (RookieLedger/PlayerCopies) while the School Legend uses "First Last", so we
+ * lowercase, drop punctuation (comma -> space) + Jr/Sr/III suffixes, then SORT the tokens —
+ * "Pollard, Tony" and "Tony Pollard" both canonicalize to "pollard tony".
+ */
 function almNormName(s) {
   return String(s || "").toLowerCase()
-    .replace(/[.'`,]/g, "")
-    .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
-    .replace(/\s+/g, " ").trim();
+    .replace(/[.'`]/g, "")   // drop . ' ` (Ja'Marr -> jamarr, J.K. -> jk)
+    .replace(/,/g, " ")      // comma -> space (split "Last, First" into tokens)
+    .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, " ")
+    .split(/\s+/).filter(Boolean)
+    .sort()
+    .join(" ");
 }
 
 /** Print what's currently imported (reads the Almanac_Index tab) — a quick sanity check. */
